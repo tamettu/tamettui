@@ -27,8 +27,9 @@ provides some simple tools for TUI apps.
 
 # Showcase (get_multiple_input)
 ## Text Bar (default):
-![Text Bar](show_text_bar.png)
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_text_bar.png?raw=true)
 ## Menu (default)
-![Menu](show_menu.png)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_menu.png?raw=true)
 ## Video
-![Text Bar](show_bar.gif) ![Menu](show_menu.gif)
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_bar.gif?raw=true)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_menu.gif?raw=true)

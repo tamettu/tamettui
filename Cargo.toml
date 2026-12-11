@@ -8,6 +8,7 @@ keywords = ["tui", "cli", "terminal", "menu", "input"]
 categories = ["command-line-interface"]
 repository = "https://github.com/tamettu/tamettui.git"
 readme = "README.md"
+exclude = ["*.png", "*.gif"]
 
 [dependencies]
 crossterm = "0.29.0"
