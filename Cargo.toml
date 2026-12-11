@@ -6,6 +6,8 @@ description = "Lightweight raw-mode TUI widgets"
 license = "GPL-3.0"
 keywords = ["tui", "cli", "terminal", "menu", "input"]
 categories = ["command-line-interface"]
+repository = "https://github.com/tamettu/tamettui.git"
+readme = "README.md"
 
 [dependencies]
 crossterm = "0.29.0"

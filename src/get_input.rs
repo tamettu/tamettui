@@ -1,10 +1,51 @@
+pub struct Picture<'a> {
+    png_base64: &'a str,
+    h: u8,
+    c: u8,
+}
+impl<'a> Picture<'a> {
+    pub fn new(png_base64: &'a str, h: u8, c: u8) -> Self {
+        Picture { png_base64, h, c }
+    }
+    pub fn show_img(&self) {
+        let mut full_message = String::with_capacity(self.png_base64.len());
+        let mut cat_list_4kb = self
+            .png_base64
+            .as_bytes()
+            .chunks(4096)
+            .map(|c| std::str::from_utf8(c).unwrap_or("0"))
+            .collect::<VecDeque<&str>>();
+        let first = cat_list_4kb.pop_front().unwrap();
+        let Some(end) = cat_list_4kb.pop_back() else {
+            println!(
+                "\x1b[{};{}H\x1b_Ga=T,f=100,c=20,r=43,m=0;{first}\x1b\\",
+                self.h, self.c
+            );
+            return;
+        };
+        let _ = write!(
+            full_message,
+            "\x1b[{};{}H\x1b_Ga=T,f=100,c=10,m=1;{first}\x1b\\",
+            self.h, self.c
+        );
+        cat_list_4kb.iter().for_each(|cat| {
+            let _ = write!(full_message, "\x1b_Gm=1;{cat}\x1b\\");
+        });
+        let _ = write!(full_message, "\x1b_Gm=0;{end}\x1b\\");
+        println!("{full_message}");
+    }
+}
 use crate::menu::{MenuOutFit, menu};
 use crossterm::{
     self,
     event::{self, Event, KeyCode, KeyEvent},
     terminal,
 };
-use std::io::{Write, stdin, stdout};
+use std::fmt::Write as _;
+use std::{
+    collections::VecDeque,
+    io::{Write, stdin, stdout},
+};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
 pub struct RawGuard;
 impl RawGuard {
@@ -267,7 +308,7 @@ pub fn get_input(hint: &str) -> Option<String> {
     Some(s)
 }
 
-struct MultipleChoiceDetial<'a> {
+pub struct MultipleChoiceDetial<'a> {
     menu_outfit: &'a MenuOutFit<'a>,
     choices: &'a [&'a str],
 }
@@ -328,34 +369,37 @@ impl<'a> QuestionDetail<'a> {
         self.user_input.as_deref()
     }
 }
-
-pub fn get_multiple_input(all_questions: &mut [QuestionDetail], quit_key: KeyCode) -> bool {
+fn get_multiple_input_base<F: Fn()>(
+    show_img: F,
+    all_questions: &mut [QuestionDetail],
+    quit_key: KeyCode,
+) -> bool {
     let rg = RawGuard::new();
     let max_idx = all_questions.len();
     let mut is_all_ented = vec![false; max_idx];
     let mut curr_idx = 0;
     loop {
         let _ = terminal::enable_raw_mode();
-        let mut full_text_of_hints = "\x1b[?1049h\x1b[1J".to_string();
+        let mut full_text_of_hints = "\x1b[?1049h\x1b[1J\x1b[?7l".to_string();
         all_questions
             .iter()
             .enumerate()
             .for_each(|(idx, question)| {
                 let h = (idx + 1) * 2;
                 let hint = &question.hint;
-                let empty_text = "".to_string();
-                let user_input = question.user_input.as_ref().unwrap_or(&empty_text);
+                let user_input = question.user_input.as_deref().unwrap_or("");
                 full_text_of_hints.push_str(&format!(
-                    "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m",
-                    if curr_idx == idx { 32 } else { 0 },
+                    "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m\x1b[7h",
+                    if curr_idx == idx { 1 } else { 90 },
                     user_input,
                 ))
             });
         full_text_of_hints.push_str(&format!(
             "\n\n\r\x1b[{}mFinish\x1b[0m",
-            if curr_idx == max_idx { 32 } else { 0 }
+            if curr_idx == max_idx { 1 } else { 90 }
         ));
         println!("{full_text_of_hints}");
+        show_img();
         match get_key(&rg) {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
@@ -382,7 +426,7 @@ pub fn get_multiple_input(all_questions: &mut [QuestionDetail], quit_key: KeyCod
                 key if key == KeyCode::Char('w') || key == KeyCode::Up => {
                     curr_idx = if curr_idx == 0 { max_idx } else { curr_idx - 1 }
                 }
-                key if key == KeyCode::Char('d') || key == KeyCode::Down => {
+                key if key == KeyCode::Char('s') || key == KeyCode::Down => {
                     curr_idx = if curr_idx == max_idx { 0 } else { curr_idx + 1 }
                 }
                 _ => continue,
@@ -390,4 +434,14 @@ pub fn get_multiple_input(all_questions: &mut [QuestionDetail], quit_key: KeyCod
             _ => continue,
         }
     }
+}
+pub fn get_multiple_input(all_questions: &mut [QuestionDetail], quit_key: KeyCode) -> bool {
+    get_multiple_input_base(|| (), all_questions, quit_key)
+}
+pub fn get_multiple_input_picture(
+    picture: &Picture,
+    all_questions: &mut [QuestionDetail],
+    quit_key: KeyCode,
+) -> bool {
+    get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
