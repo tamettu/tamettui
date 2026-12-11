@@ -19,7 +19,7 @@ impl<'a> MenuOutFit<'a> {
     pub fn default(raw_guard: &'a RawGuard) -> Self {
         Self {
             _raw_guard: raw_guard,
-            title: "uwu Menu uwu".to_string(),
+            title: "".to_string(),
             case_color: 33,
             highlight_color: 45,
             text_color: 30,
