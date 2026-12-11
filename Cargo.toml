@@ -1,0 +1,12 @@
+[package]
+name = "tamettui"
+version = "0.1.0"
+edition = "2024"
+description = "Lightweight raw-mode TUI widgets"
+license = "GPL-3.0"
+keywords = ["tui", "cli", "terminal", "menu", "input"]
+categories = ["command-line-interface"]
+
+[dependencies]
+crossterm = "0.29.0"
+unicode-width = "0.2.3"
