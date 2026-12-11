@@ -1,14 +1,9 @@
-use crate::menu::{MenuOutFit, menu};
 use crossterm::{
     self,
     event::{self, Event, KeyCode, KeyEvent},
     terminal,
 };
-use std::fmt::Write as _;
-use std::{
-    collections::VecDeque,
-    io::{Write, stdin, stdout},
-};
+use std::io::{Write, stdin, stdout};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
 pub struct RawGuard;
 impl RawGuard {
