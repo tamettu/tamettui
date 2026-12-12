@@ -160,7 +160,7 @@ fn get_multiple_input_base<F: Fn()>(
     let mut curr_idx = 0;
     loop {
         let _ = terminal::enable_raw_mode();
-        let mut full_text_of_hints = "\x1b[?1049h\x1b[?25l\x1b[1J\x1b[?7l".to_string();
+        let mut full_text_of_hints = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[?7l".to_string();
         all_questions
             .iter()
             .enumerate()

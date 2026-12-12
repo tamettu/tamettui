@@ -41,7 +41,7 @@ fn main() {
     }
 
     // avoid user typo
-    println!("\x1b[?1049h\x1b[?25l\x1b[1J");
+    println!("\x1b[?1049h\x1b[?25l\x1b[2J");
     let mut bar_color_menu_outfit = MenuOutfit::default(&raw_guard);
     bar_color_menu_outfit.title =
         "Choose your favorite color! (pink have special effect)".to_string();
@@ -70,7 +70,7 @@ fn main() {
         &raw_guard,
         "Please enter staff id > ",
         &basic_text_outfit,
-        |id| !id.is_empty() && id.parse::<i16>().is_ok(),
+        |id| id.len() <= 3 && id.parse::<i16>().is_ok(),
     );
     let name = QuestionDetail::new_typing(
         &raw_guard,
