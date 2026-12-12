@@ -127,10 +127,10 @@ fn get_multiple_input_base<F: Fn()>(
     show_img: F,
     all_questions: &mut [QuestionDetail],
     quit_key: KeyCode,
-) -> bool {
+) -> Option<Vec<String>> {
     let rg = RawGuard::new();
     let max_idx = all_questions.len();
-    let mut is_all_ented = vec![false; max_idx];
+    let mut all_ans = vec!["".to_string(); max_idx];
     let mut curr_idx = 0;
     loop {
         let _ = terminal::enable_raw_mode();
@@ -158,26 +158,24 @@ fn get_multiple_input_base<F: Fn()>(
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
                     println!("\x1b[?1049l");
-                    return false;
+                    return None;
                 }
                 key if key == KeyCode::Enter => {
-                    if curr_idx == max_idx && !is_all_ented.iter().any(|c| !c) {
+                    if curr_idx == max_idx && !all_ans.iter().any(|c| !c.is_empty()) {
                         println!("\x1b[?1049l");
-                        return true;
+                        return Some(all_ans);
                     } else if curr_idx == max_idx {
                         continue;
                     }
-                    if !all_questions[curr_idx]
-                        .get_input(
-                            curr_idx as u16 * 2 + 1,
-                            all_questions[curr_idx].hint.width() as u16,
-                        )
-                        .is_empty()
-                    {
-                        is_all_ented[curr_idx] = true
+                    let ans = all_questions[curr_idx].get_input(
+                        curr_idx as u16 * 2 + 1,
+                        all_questions[curr_idx].hint.width() as u16,
+                    );
+                    if ans.is_empty() {
+                        all_ans[curr_idx] = "".to_string()
                     } else {
-                        is_all_ented[curr_idx] = false
-                    }
+                        all_ans[curr_idx] = ans.to_string()
+                    };
                 }
                 key if key == KeyCode::Char('w') || key == KeyCode::Up => {
                     curr_idx = if curr_idx == 0 { max_idx } else { curr_idx - 1 }
@@ -191,13 +189,16 @@ fn get_multiple_input_base<F: Fn()>(
         }
     }
 }
-pub fn get_multiple_input(all_questions: &mut [QuestionDetail], quit_key: KeyCode) -> bool {
+pub fn get_multiple_input(
+    all_questions: &mut [QuestionDetail],
+    quit_key: KeyCode,
+) -> Option<Vec<String>> {
     get_multiple_input_base(|| (), all_questions, quit_key)
 }
 pub fn get_multiple_input_picture(
     picture: &Picture,
     all_questions: &mut [QuestionDetail],
     quit_key: KeyCode,
-) -> bool {
+) -> Option<Vec<String>> {
     get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
