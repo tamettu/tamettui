@@ -90,14 +90,14 @@ impl<'a> MenuOutfit<'a> {
             self.case_color,
             self.add_padding_to_text(
                 &format!(" (p.{curr_page}/{total_page}) "),
-                wdith_add_gap,
+                width_add_gap,
                 "─"
             ),
         );
         let middle = &format!(
             "\x1b[{}m│{}│\x1b[0m{next_line}",
             self.case_color,
-            " ".repeat(wdith_add_gap)
+            " ".repeat(width_add_gap)
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
         full_text.push_str(&format!("{}{}", top, middle));
