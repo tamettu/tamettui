@@ -89,7 +89,7 @@ impl<'a> TextBarOutfit<'a> {
             .map(|lengths| lengths.iter().sum::<usize>() + self_cursor_len)
             .unwrap_or(self_cursor_len);
         if start_to_curr_index_length <= self.bar_length as usize {
-            return self.get_range_texet_when_not_fitable_in_head(
+            return self.get_range_text_when_not_fitable_in_head(
                 full_message,
                 curr_index,
                 start_to_curr_index_length,
@@ -138,7 +138,7 @@ impl<'a> TextBarOutfit<'a> {
             .map(|str| format!("{}{}", str, self.cursor));
         result
     }
-    fn get_range_texet_when_not_fitable_in_head(
+    fn get_range_text_when_not_fitable_in_head(
         &self,
         full_message: &[char],
         curr_index: usize,
@@ -200,12 +200,13 @@ pub fn get_input_text_bar(
     loop {
         let full_message_that_able_to_see =
             text_outfit.get_range_text_leader(&full_message, curr_index);
-        println!(
+        print!(
             "\x1b[?25l\x1b[{h};{c}H\x1b[{}m\x1b[{}m{}\x1b[0m",
             text_outfit.text_color,
             text_outfit.bar_color,
             text_outfit.add_padding_to_text(full_message_that_able_to_see.as_deref()),
         );
+        let _ = stdout().flush();
         match get_key(text_outfit.raw_guard) {
             Some(key) if !KeyEvent::is_release(&key) => {
                 if key.code == text_outfit.quit_key {

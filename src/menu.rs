@@ -75,7 +75,7 @@ impl<'a> MenuOutfit<'a> {
         width: usize,
     ) {
         let width_for_highlight = width + 1;
-        let wdith_add_gap = width + 3;
+        let width_add_gap = width + 3;
         let mut full_text = String::with_capacity(1500);
         //------ ------------ ------- ------------ ------------ ------------ ----------
         let next_line = format!("\r\n\x1b[{c}C");
@@ -83,7 +83,7 @@ impl<'a> MenuOutfit<'a> {
             "\x1b[{h}H\x1b[{c}C{}{next_line}\x1b[{}m{next_line}╭{}╮\x1b[0m{next_line}",
             self.title,
             self.case_color,
-            self.add_padding_to_text(" (⏴a|d⏵) ", wdith_add_gap, "─"),
+            self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, "─"),
         );
         let bottom = &format!(
             "\x1b[{}m╰{}╯\x1b[0m{next_line}",

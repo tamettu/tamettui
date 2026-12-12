@@ -3,7 +3,8 @@ use crate::menu::{MenuOutfit, menu};
 use crossterm::event::KeyCode;
 use crossterm::terminal;
 use std::collections::VecDeque;
-use std::fmt::Write;
+use std::fmt::Write as _;
+use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
 pub struct Picture<'a> {
     png_base64: &'a str,
@@ -30,10 +31,11 @@ impl<'a> Picture<'a> {
             .collect::<VecDeque<&str>>();
         let first = cat_list_4kb.pop_front().unwrap();
         let Some(end) = cat_list_4kb.pop_back() else {
-            println!(
+            print!(
                 "\x1b[{};{}H\x1b_Ga=T,f=100,c={},m=0;{first}\x1b\\",
                 self.h, self.c, self.size
             );
+            let _ = stdout().flush();
             return;
         };
         let _ = write!(
@@ -96,14 +98,14 @@ impl<'a> QuestionDetail<'a> {
         }
     }
     pub fn new_menu(
-        raw_guardg: &'a RawGuard,
+        raw_guard: &'a RawGuard,
         hint: &'a str,
         menu_outfit: &'a MenuOutfit,
         choices: &'a [&'a str],
     ) -> Self {
         let enter_require = EnterRequire::new_menu(menu_outfit, choices);
         QuestionDetail {
-            _raw_guard: raw_guardg,
+            _raw_guard: raw_guard,
             enter_require,
             hint,
             user_input: "".to_string(),
@@ -176,8 +178,9 @@ fn get_multiple_input_base<F: Fn()>(
             "\n\n\r\x1b[{}mFinish\x1b[0m",
             if curr_idx == max_idx { 1 } else { 90 }
         ));
-        println!("{full_text_of_hints}");
+        print!("{full_text_of_hints}");
         show_img();
+        let _ = stdout().flush();
         match get_key(&rg) {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
