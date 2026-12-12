@@ -25,6 +25,56 @@ provides some simple tools for TUI apps.
 2. This crate only uses `crossterm` and `unicode_width`.
 3. IDK, fast.
 
+# Code example
+## get input:
+```
+use tamettui::get_input;
+
+let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
+println!("Hello, {name}!");
+```
+## menu:
+```
+use tamettui::{MenuOutfit, RawGuard, menu};
+
+let rg = RawGuard::new();
+let mut outfit = MenuOutfit::default(&rg);
+outfit.title = "Pick a theme color:".to_string();
+
+let colors = vec!["pink", "white", "black", "blue"];
+if let Some(choice) = menu(&outfit, &colors, 5, 5) {
+    println!("Selected: {choice}");
+}
+```
+## Get Multiple Ans
+```
+use crossterm::event::KeyCode;
+use tamettui::{QuestionDetail, RawGuard, TextBarOutfit, get_multiple_input};
+
+let rg = RawGuard::new();
+let outfit = TextBarOutfit::default(&rg);
+
+let id = QuestionDetail::new_typing(
+    &rg,
+    "Staff ID > ",
+    &outfit,
+
+    |id| !id.is_empty() && id.parse::<i16>().is_ok(),
+);
+let name = QuestionDetail::new_typing(
+    &rg,
+    "Staff Name > ",
+    &outfit,
+
+    |n| !n.is_empty() && n.parse::<f32>().is_err(),
+);
+
+if let Some(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
+    println!("Submitted: {}", answers.join(", "));
+}
+```
+> - Click [Here](examples/demo.rs) for more examples.
+> - Run `cargo run --example demo` to try all features interactively!
 # Showcase (get_multiple_input)
 ## Text Bar (default):
 ![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_text_bar.png?raw=true)
