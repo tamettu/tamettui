@@ -1,5 +1,5 @@
 use crate::get_input::{RawGuard, TextBarOutfit, get_input_text_bar, get_key};
-use crate::menu::{MenuOutFit, menu};
+use crate::menu::{MenuOutfit, menu};
 use crossterm::event::KeyCode;
 use crossterm::terminal;
 use std::collections::VecDeque;
@@ -7,12 +7,12 @@ use std::fmt::Write;
 use unicode_width::UnicodeWidthStr;
 pub struct Picture<'a> {
     png_base64: &'a str,
-    h: u8,
-    c: u8,
-    size: u8,
+    h: u16,
+    c: u16,
+    size: u16,
 }
 impl<'a> Picture<'a> {
-    pub fn new(png_base64: &'a str, h: u8, c: u8, size: u8) -> Self {
+    pub fn new(png_base64: &'a str, h: u16, c: u16, size: u16) -> Self {
         Picture {
             png_base64,
             h,
@@ -48,8 +48,8 @@ impl<'a> Picture<'a> {
         println!("{full_message}");
     }
 }
-pub struct MultipleChoiceDetial<'a> {
-    menu_outfit: &'a MenuOutFit<'a>,
+pub struct MultipleChoiceDetail<'a> {
+    menu_outfit: &'a MenuOutfit<'a>,
     choices: &'a [&'a str],
 }
 pub struct TypingDetail<'a> {
@@ -58,7 +58,7 @@ pub struct TypingDetail<'a> {
 }
 pub enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
-    MultipleChoice(MultipleChoiceDetial<'a>),
+    MultipleChoice(MultipleChoiceDetail<'a>),
 }
 impl<'a> EnterRequire<'a> {
     pub fn new_typing(textbar_outfit: &'a TextBarOutfit, require: fn(&str) -> bool) -> Self {
@@ -67,8 +67,8 @@ impl<'a> EnterRequire<'a> {
             require,
         })
     }
-    pub fn new_menu(menu_outfit: &'a MenuOutFit, choices: &'a [&'a str]) -> Self {
-        EnterRequire::MultipleChoice(MultipleChoiceDetial {
+    pub fn new_menu(menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
+        EnterRequire::MultipleChoice(MultipleChoiceDetail {
             menu_outfit,
             choices,
         })
@@ -78,7 +78,7 @@ pub struct QuestionDetail<'a> {
     _raw_guard: &'a RawGuard,
     pub enter_require: EnterRequire<'a>,
     pub hint: String,
-    user_input: Option<String>,
+    user_input: String,
 }
 impl<'a> QuestionDetail<'a> {
     pub fn new(rg: &'a RawGuard, enter_require: EnterRequire<'a>, hint: String) -> Self {
@@ -86,10 +86,10 @@ impl<'a> QuestionDetail<'a> {
             _raw_guard: rg,
             enter_require,
             hint,
-            user_input: None,
+            user_input: "".to_string(),
         }
     }
-    fn get_typing(&self, typing_detial: &TypingDetail, h: u8, c: u8) -> Option<String> {
+    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> Option<String> {
         let middle_length = typing_detial.textbar_outfit.bar_length as usize + 2;
         let next_line = format!("\r\n\x1b[{c}G");
         let mut box_top = "╭".to_string();
@@ -106,20 +106,21 @@ impl<'a> QuestionDetail<'a> {
             typing_detial.textbar_outfit,
             h + 1,
             c + 2,
-            self.user_input.as_deref(),
+            Some(&self.user_input),
         )
         .filter(|r| (typing_detial.require)(r))
     }
-    fn get_mc(mc_data: &MultipleChoiceDetial, h: u8, c: u8) -> Option<String> {
+    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> Option<String> {
         menu(mc_data.menu_outfit, mc_data.choices, h, c)
     }
-    pub fn get_input(&mut self, h: u8, c: u8) -> Option<&str> {
-        let result = match &self.enter_require {
+    pub fn get_input(&mut self, h: u16, c: u16) -> &str {
+        if let Some(result) = match &self.enter_require {
             EnterRequire::Typing(a) => self.get_typing(a, h, c),
             EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
-        };
-        self.user_input = result;
-        self.user_input.as_deref()
+        } {
+            self.user_input = result;
+        }
+        &self.user_input
     }
 }
 fn get_multiple_input_base<F: Fn()>(
@@ -140,7 +141,7 @@ fn get_multiple_input_base<F: Fn()>(
             .for_each(|(idx, question)| {
                 let h = (idx + 1) * 2;
                 let hint = &question.hint;
-                let user_input = question.user_input.as_deref().unwrap_or("");
+                let user_input = &question.user_input;
                 full_text_of_hints.push_str(&format!(
                     "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m\x1b[7h",
                     if curr_idx == idx { 1 } else { 90 },
@@ -166,12 +167,12 @@ fn get_multiple_input_base<F: Fn()>(
                     } else if curr_idx == max_idx {
                         continue;
                     }
-                    if all_questions[curr_idx]
+                    if !all_questions[curr_idx]
                         .get_input(
-                            curr_idx as u8 * 2 + 1,
-                            all_questions[curr_idx].hint.width() as u8,
+                            curr_idx as u16 * 2 + 1,
+                            all_questions[curr_idx].hint.width() as u16,
                         )
-                        .is_some_and(|c| !c.is_empty())
+                        .is_empty()
                     {
                         is_all_ented[curr_idx] = true
                     } else {

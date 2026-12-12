@@ -4,18 +4,18 @@ use crossterm::terminal;
 use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
-pub struct MenuOutFit<'a> {
+pub struct MenuOutfit<'a> {
     _raw_guard: &'a RawGuard,
     pub title: String,
     pub case_color: u8,
     pub highlight_color: u8,
     pub text_color: u8,
     pub text_case_color: u8,
-    pub max_choices_per_page: u8,
-    pub min_width: u8,
+    pub max_choices_per_page: u16,
+    pub min_width: u16,
     pub quit_key: KeyCode,
 }
-impl<'a> MenuOutFit<'a> {
+impl<'a> MenuOutfit<'a> {
     pub fn default(raw_guard: &'a RawGuard) -> Self {
         Self {
             _raw_guard: raw_guard,
@@ -36,11 +36,11 @@ impl<'a> MenuOutFit<'a> {
         highlight_color: u8,
         text_color: u8,
         text_case_color: u8,
-        max_choices_per_page: u8,
-        min_width: u8,
+        max_choices_per_page: u16,
+        min_width: u16,
         quit_key: KeyCode,
     ) -> Self {
-        MenuOutFit {
+        MenuOutfit {
             _raw_guard: raw_guard,
             title,
             case_color,
@@ -66,8 +66,8 @@ impl<'a> MenuOutFit<'a> {
     }
     fn show_menu_map(
         &self,
-        h: u8,
-        c: u8,
+        h: u16,
+        c: u16,
         options: &[&str],
         curr_index: usize,
         curr_page: usize,
@@ -133,7 +133,7 @@ impl<'a> MenuOutFit<'a> {
         let _ = stdout().flush();
     }
 }
-pub fn menu(menu_outfit: &MenuOutFit, options: &[&str], h: u8, c: u8) -> Option<String> {
+pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Option<String> {
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
         );

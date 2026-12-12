@@ -19,9 +19,9 @@ impl Drop for RawGuard {
 }
 pub struct TextBarOutfit<'a> {
     pub cursor: char,
-    pub text_color: u8,
-    pub bar_color: u8,
-    pub bar_length: u8,
+    pub text_color: u16,
+    pub bar_color: u16,
+    pub bar_length: u16,
     pub quit_key: KeyCode,
     raw_guard: &'a RawGuard,
 }
@@ -38,9 +38,9 @@ impl<'a> TextBarOutfit<'a> {
     }
     pub fn new(
         cursor: char,
-        text_color: u8,
-        bar_color: u8,
-        bar_length: u8,
+        text_color: u16,
+        bar_color: u16,
+        bar_length: u16,
         quit_key: KeyCode,
         raw_guard: &'a RawGuard,
     ) -> Self {
@@ -149,7 +149,7 @@ impl<'a> TextBarOutfit<'a> {
         let mut end_idx = curr_index;
         let mut curr_length = start_to_curr_index_length;
         loop {
-            if curr_length as u8 >= self.bar_length {
+            if curr_length as u16 >= self.bar_length {
                 break;
             }
             let next_char_length = all_char_len.get(end_idx);
@@ -187,8 +187,8 @@ impl<'a> TextBarOutfit<'a> {
 }
 pub fn get_input_text_bar(
     text_outfit: &TextBarOutfit,
-    h: u8,
-    c: u8,
+    h: u16,
+    c: u16,
     curr_message: Option<&str>,
 ) -> Option<String> {
     let mut full_message: Vec<char> = if let Some(text) = curr_message {
