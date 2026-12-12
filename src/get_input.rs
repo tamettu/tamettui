@@ -1,14 +1,13 @@
 use crossterm::{
     self,
     event::{self, Event, KeyCode, KeyEvent},
-    terminal,
+    terminal::{self, enable_raw_mode},
 };
 use std::io::{Write, stdin, stdout};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
 pub struct RawGuard;
 impl RawGuard {
     pub fn new() -> Self {
-        terminal::enable_raw_mode().expect("\x1b[31mErr : cant able to open RAW MODE\x1b[0m");
         RawGuard
     }
 }
@@ -191,6 +190,7 @@ pub fn get_input_text_bar(
     c: u16,
     curr_message: Option<&str>,
 ) -> Option<String> {
+    let _ = enable_raw_mode();
     let mut full_message: Vec<char> = if let Some(text) = curr_message {
         text.to_string().chars().collect()
     } else {
@@ -248,6 +248,7 @@ pub fn get_input_text_bar(
 }
 
 pub fn get_key(_rg: &RawGuard) -> Option<event::KeyEvent> {
+    let _ = terminal::enable_raw_mode();
     let Ok(Event::Key(input)) = event::read() else {
         return None;
     };

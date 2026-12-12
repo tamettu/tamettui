@@ -48,26 +48,26 @@ impl<'a> Picture<'a> {
         println!("{full_message}");
     }
 }
-pub struct MultipleChoiceDetail<'a> {
+struct MultipleChoiceDetail<'a> {
     menu_outfit: &'a MenuOutfit<'a>,
     choices: &'a [&'a str],
 }
-pub struct TypingDetail<'a> {
+struct TypingDetail<'a> {
     textbar_outfit: &'a TextBarOutfit<'a>,
     require: fn(&str) -> bool,
 }
-pub enum EnterRequire<'a> {
+enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
 }
 impl<'a> EnterRequire<'a> {
-    pub fn new_typing(textbar_outfit: &'a TextBarOutfit, require: fn(&str) -> bool) -> Self {
+    fn new_typing(textbar_outfit: &'a TextBarOutfit, require: fn(&str) -> bool) -> Self {
         EnterRequire::Typing(TypingDetail {
             textbar_outfit,
             require,
         })
     }
-    pub fn new_menu(menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
+    fn new_menu(menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
         EnterRequire::MultipleChoice(MultipleChoiceDetail {
             menu_outfit,
             choices,
@@ -76,14 +76,34 @@ impl<'a> EnterRequire<'a> {
 }
 pub struct QuestionDetail<'a> {
     _raw_guard: &'a RawGuard,
-    pub enter_require: EnterRequire<'a>,
-    pub hint: String,
+    enter_require: EnterRequire<'a>,
+    pub hint: &'a str,
     user_input: String,
 }
 impl<'a> QuestionDetail<'a> {
-    pub fn new(rg: &'a RawGuard, enter_require: EnterRequire<'a>, hint: String) -> Self {
+    pub fn new_typing(
+        raw_guard: &'a RawGuard,
+        hint: &'a str,
+        textbar_outfit: &'a TextBarOutfit,
+        require: fn(&str) -> bool,
+    ) -> Self {
+        let enter_require = EnterRequire::new_typing(textbar_outfit, require);
         QuestionDetail {
-            _raw_guard: rg,
+            _raw_guard: raw_guard,
+            enter_require,
+            hint,
+            user_input: "".to_string(),
+        }
+    }
+    pub fn new_menu(
+        raw_guardg: &'a RawGuard,
+        hint: &'a str,
+        menu_outfit: &'a MenuOutfit,
+        choices: &'a [&'a str],
+    ) -> Self {
+        let enter_require = EnterRequire::new_menu(menu_outfit, choices);
+        QuestionDetail {
+            _raw_guard: raw_guardg,
             enter_require,
             hint,
             user_input: "".to_string(),
@@ -113,14 +133,17 @@ impl<'a> QuestionDetail<'a> {
     fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> Option<String> {
         menu(mc_data.menu_outfit, mc_data.choices, h, c)
     }
-    pub fn get_input(&mut self, h: u16, c: u16) -> &str {
-        if let Some(result) = match &self.enter_require {
+    pub fn get_input(&mut self, h: u16, c: u16) -> Option<String> {
+        let result = match &self.enter_require {
             EnterRequire::Typing(a) => self.get_typing(a, h, c),
             EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
-        } {
-            self.user_input = result;
+        };
+        if let Some(r) = &result {
+            self.user_input = r.to_string();
+        } else {
+            self.user_input = "".to_string();
         }
-        &self.user_input
+        result
     }
 }
 fn get_multiple_input_base<F: Fn()>(
@@ -131,6 +154,7 @@ fn get_multiple_input_base<F: Fn()>(
     let rg = RawGuard::new();
     let max_idx = all_questions.len();
     let mut all_ans = vec!["".to_string(); max_idx];
+    let mut is_all_pass = vec![false; max_idx];
     let mut curr_idx = 0;
     loop {
         let _ = terminal::enable_raw_mode();
@@ -161,7 +185,7 @@ fn get_multiple_input_base<F: Fn()>(
                     return None;
                 }
                 key if key == KeyCode::Enter => {
-                    if curr_idx == max_idx && !all_ans.iter().any(|c| !c.is_empty()) {
+                    if curr_idx == max_idx && !is_all_pass.iter().any(|c| !c) {
                         println!("\x1b[?1049l");
                         return Some(all_ans);
                     } else if curr_idx == max_idx {
@@ -171,10 +195,12 @@ fn get_multiple_input_base<F: Fn()>(
                         curr_idx as u16 * 2 + 1,
                         all_questions[curr_idx].hint.width() as u16,
                     );
-                    if ans.is_empty() {
-                        all_ans[curr_idx] = "".to_string()
+                    if let Some(a) = ans {
+                        all_ans[curr_idx] = a;
+                        is_all_pass[curr_idx] = true;
                     } else {
-                        all_ans[curr_idx] = ans.to_string()
+                        all_ans[curr_idx] = "".to_string();
+                        is_all_pass[curr_idx] = false;
                     };
                 }
                 key if key == KeyCode::Char('w') || key == KeyCode::Up => {
