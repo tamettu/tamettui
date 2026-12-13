@@ -1,11 +1,11 @@
-use crate::get_input::{RawGuard, get_key};
+use crate::get_input::EnterResult::OkEnter;
+use crate::get_input::{EnterResult, RawGuard, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
-pub struct MenuOutfit<'a> {
-    _raw_guard: &'a RawGuard,
+pub struct MenuOutfit {
     pub title: String,
     pub case_color: u8,
     pub highlight_color: u8,
@@ -15,10 +15,9 @@ pub struct MenuOutfit<'a> {
     pub min_width: u16,
     pub quit_key: KeyCode,
 }
-impl<'a> MenuOutfit<'a> {
-    pub fn default(raw_guard: &'a RawGuard) -> Self {
+impl Default for MenuOutfit {
+    fn default() -> Self {
         Self {
-            _raw_guard: raw_guard,
             title: "".to_string(),
             case_color: 33,
             highlight_color: 45,
@@ -29,8 +28,9 @@ impl<'a> MenuOutfit<'a> {
             quit_key: KeyCode::Esc,
         }
     }
+}
+impl MenuOutfit {
     pub fn new(
-        raw_guard: &'a RawGuard,
         title: String,
         case_color: u8,
         highlight_color: u8,
@@ -41,7 +41,6 @@ impl<'a> MenuOutfit<'a> {
         quit_key: KeyCode,
     ) -> Self {
         MenuOutfit {
-            _raw_guard: raw_guard,
             title,
             case_color,
             highlight_color,
@@ -133,7 +132,9 @@ impl<'a> MenuOutfit<'a> {
         let _ = stdout().flush();
     }
 }
-pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Option<String> {
+pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> EnterResult {
+    let _rg = RawGuard::new();
+    let _ = terminal::enable_raw_mode();
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
         );
@@ -152,7 +153,6 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Optio
         .collect();
     let total_page = pages.len() - 1;
     //------ ------------ ------- ------------ ------------ ------------ ----------
-    let _ = terminal::enable_raw_mode();
     loop {
         menu_outfit.show_menu_map(
             h,
@@ -164,11 +164,11 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Optio
             width,
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
-        match get_key(menu_outfit._raw_guard) {
+        match get_key() {
             Some(key) if key.kind != KeyEventKind::Release => match key.code {
-                a if a == menu_outfit.quit_key => return None,
+                a if a == menu_outfit.quit_key => return EnterResult::Quit,
                 KeyCode::Enter => {
-                    return Some(pages[curr_page][curr_index].to_string());
+                    return OkEnter(pages[curr_page][curr_index].to_string());
                 }
                 k if k == KeyCode::Char('w') || k == KeyCode::Up => {
                     curr_index = if curr_index == 0 {

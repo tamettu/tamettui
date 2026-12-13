@@ -1,3 +1,7 @@
+use crate::get_input::{
+    EnterResult::OkEnter,
+    InputMode::{ContinuousInput, SingleInput},
+};
 use crossterm::{
     self,
     event::{self, Event, KeyCode, KeyEvent},
@@ -5,6 +9,12 @@ use crossterm::{
 };
 use std::io::{Write, stdin, stdout};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
+pub enum EnterResult {
+    OkEnter(String),
+    Quit,
+    InvalidEnter,
+}
+
 pub struct RawGuard;
 impl RawGuard {
     pub fn new() -> Self {
@@ -16,32 +26,35 @@ impl Drop for RawGuard {
         let _ = terminal::disable_raw_mode();
     }
 }
-pub struct TextBarOutfit<'a> {
+enum InputMode {
+    SingleInput,
+    ContinuousInput,
+}
+pub struct TextBarOutfit {
     pub cursor: char,
     pub text_color: u16,
     pub bar_color: u16,
     pub bar_length: u16,
     pub quit_key: KeyCode,
-    raw_guard: &'a RawGuard,
 }
-impl<'a> TextBarOutfit<'a> {
-    pub fn default(raw_guard: &'a RawGuard) -> Self {
+impl Default for TextBarOutfit {
+    fn default() -> Self {
         TextBarOutfit {
             cursor: '|',
             text_color: 0,
             bar_color: 100,
             bar_length: 30,
             quit_key: KeyCode::Esc,
-            raw_guard,
         }
     }
+}
+impl TextBarOutfit {
     pub fn new(
         cursor: char,
         text_color: u16,
         bar_color: u16,
         bar_length: u16,
         quit_key: KeyCode,
-        raw_guard: &'a RawGuard,
     ) -> Self {
         let this_bar_length = bar_length.max(3);
         TextBarOutfit {
@@ -50,7 +63,6 @@ impl<'a> TextBarOutfit<'a> {
             bar_color,
             bar_length: this_bar_length,
             quit_key,
-            raw_guard,
         }
     }
     fn add_padding_to_text(&self, curr_text: Option<&str>) -> String {
@@ -184,18 +196,16 @@ impl<'a> TextBarOutfit<'a> {
         return message;
     }
 }
-pub fn get_input_text_bar(
+fn get_input_text_bar_base(
+    input_mode: InputMode,
     text_outfit: &TextBarOutfit,
     h: u16,
     c: u16,
     curr_message: Option<&str>,
-) -> Option<String> {
+) -> EnterResult {
+    let _rg = RawGuard::new();
     let _ = enable_raw_mode();
-    let mut full_message: Vec<char> = if let Some(text) = curr_message {
-        text.to_string().chars().collect()
-    } else {
-        vec![]
-    };
+    let mut full_message: Vec<char> = curr_message.map(|c| c.chars().collect()).unwrap_or(vec![]);
     let mut curr_index = full_message.len();
     loop {
         let full_message_that_able_to_see =
@@ -207,22 +217,27 @@ pub fn get_input_text_bar(
             text_outfit.add_padding_to_text(full_message_that_able_to_see.as_deref()),
         );
         let _ = stdout().flush();
-        match get_key(text_outfit.raw_guard) {
+        match get_key() {
             Some(key) if !KeyEvent::is_release(&key) => {
                 if key.code == text_outfit.quit_key {
                     let _ = terminal::disable_raw_mode();
                     println!("\x1b[?25h");
-                    return None;
+                    return EnterResult::Quit;
                 };
                 if key.code == KeyCode::Enter {
                     let _ = terminal::disable_raw_mode();
                     println!("\x1b[?25h");
-                    return Some(full_message.iter().collect());
+                    return OkEnter(full_message.iter().collect());
                 }
                 if let KeyCode::Char(k) = key.code {
                     full_message.insert(curr_index, k);
-                    curr_index += 1;
-                    continue;
+                    match input_mode {
+                        SingleInput => return OkEnter(full_message.iter().collect()),
+                        ContinuousInput => {
+                            curr_index += 1;
+                            continue;
+                        }
+                    }
                 }
                 if key.code == KeyCode::Delete || key.code == KeyCode::Backspace {
                     if curr_index != 0 {
@@ -247,9 +262,26 @@ pub fn get_input_text_bar(
         }
     }
 }
+pub fn get_input_text_bar(
+    text_outfit: &TextBarOutfit,
+    h: u16,
+    c: u16,
+    curr_message: Option<&str>,
+) -> EnterResult {
+    get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
+}
+pub fn get_one_input_text_bar(
+    text_outfit: &TextBarOutfit,
+    h: u16,
+    c: u16,
+    curr_message: Option<&str>,
+) -> EnterResult {
+    get_input_text_bar_base(SingleInput, text_outfit, h, c, curr_message)
+}
 
-pub fn get_key(_rg: &RawGuard) -> Option<event::KeyEvent> {
-    let _ = terminal::enable_raw_mode();
+pub fn get_key() -> Option<event::KeyEvent> {
+    let _rg = RawGuard::new();
+    let _ = enable_raw_mode();
     let Ok(Event::Key(input)) = event::read() else {
         return None;
     };

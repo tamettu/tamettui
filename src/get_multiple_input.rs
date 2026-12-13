@@ -1,4 +1,6 @@
-use crate::get_input::{RawGuard, TextBarOutfit, get_input_text_bar, get_key};
+use crate::get_input::EnterResult::{InvalidEnter, OkEnter, Quit};
+use crate::get_input::{EnterResult, RawGuard, TextBarOutfit, get_input_text_bar, get_key};
+use crate::get_multiple_input::EnterRequire::Typing;
 use crate::menu::{MenuOutfit, menu};
 use crossterm::event::KeyCode;
 use crossterm::terminal;
@@ -51,22 +53,28 @@ impl<'a> Picture<'a> {
     }
 }
 struct MultipleChoiceDetail<'a> {
-    menu_outfit: &'a MenuOutfit<'a>,
+    menu_outfit: &'a MenuOutfit,
     choices: &'a [&'a str],
 }
 struct TypingDetail<'a> {
-    textbar_outfit: &'a TextBarOutfit<'a>,
+    textbar_outfit: &'a TextBarOutfit,
     require: fn(&str) -> bool,
+    wrong_input_show_this: &'a str,
 }
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
 }
 impl<'a> EnterRequire<'a> {
-    fn new_typing(textbar_outfit: &'a TextBarOutfit, require: fn(&str) -> bool) -> Self {
+    fn new_typing(
+        textbar_outfit: &'a TextBarOutfit,
+        wrong_input_show_this: &'a str,
+        require: fn(&str) -> bool,
+    ) -> Self {
         EnterRequire::Typing(TypingDetail {
             textbar_outfit,
             require,
+            wrong_input_show_this,
         })
     }
     fn new_menu(menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
@@ -77,41 +85,34 @@ impl<'a> EnterRequire<'a> {
     }
 }
 pub struct QuestionDetail<'a> {
-    _raw_guard: &'a RawGuard,
     enter_require: EnterRequire<'a>,
     pub hint: &'a str,
     user_input: String,
 }
 impl<'a> QuestionDetail<'a> {
     pub fn new_typing(
-        raw_guard: &'a RawGuard,
         hint: &'a str,
         textbar_outfit: &'a TextBarOutfit,
         require: fn(&str) -> bool,
+        wrong_input_show_this: &'a str,
     ) -> Self {
-        let enter_require = EnterRequire::new_typing(textbar_outfit, require);
+        let enter_require =
+            EnterRequire::new_typing(textbar_outfit, wrong_input_show_this, require);
         QuestionDetail {
-            _raw_guard: raw_guard,
             enter_require,
             hint,
             user_input: "".to_string(),
         }
     }
-    pub fn new_menu(
-        raw_guard: &'a RawGuard,
-        hint: &'a str,
-        menu_outfit: &'a MenuOutfit,
-        choices: &'a [&'a str],
-    ) -> Self {
+    pub fn new_menu(hint: &'a str, menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
         let enter_require = EnterRequire::new_menu(menu_outfit, choices);
         QuestionDetail {
-            _raw_guard: raw_guard,
             enter_require,
             hint,
             user_input: "".to_string(),
         }
     }
-    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> Option<String> {
+    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult {
         let middle_length = typing_detial.textbar_outfit.bar_length as usize + 2;
         let next_line = format!("\r\n\x1b[{c}G");
         let mut box_top = "╭".to_string();
@@ -124,26 +125,32 @@ impl<'a> QuestionDetail<'a> {
         box_bottom.push_str(&"─".repeat(middle_length));
         box_bottom.push('╯');
         println!("\x1b[{h};{c}H{box_top}{next_line}{box_middle}{next_line}{box_bottom}",);
-        get_input_text_bar(
+        match get_input_text_bar(
             typing_detial.textbar_outfit,
             h + 1,
             c + 2,
             Some(&self.user_input),
-        )
-        .filter(|r| (typing_detial.require)(r))
+        ) {
+            Quit => Quit,
+            OkEnter(result) => {
+                if (typing_detial.require)(&result) {
+                    return OkEnter(result);
+                }
+                return EnterResult::InvalidEnter;
+            }
+            _ => EnterResult::InvalidEnter,
+        }
     }
-    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> Option<String> {
+    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> EnterResult {
         menu(mc_data.menu_outfit, mc_data.choices, h, c)
     }
-    pub fn get_input(&mut self, h: u16, c: u16) -> Option<String> {
+    pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult {
         let result = match &self.enter_require {
             EnterRequire::Typing(a) => self.get_typing(a, h, c),
             EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
         };
-        if let Some(r) = &result {
+        if let OkEnter(r) = &result {
             self.user_input = r.to_string();
-        } else {
-            self.user_input = "".to_string();
         }
         result
     }
@@ -153,11 +160,14 @@ fn get_multiple_input_base<F: Fn()>(
     all_questions: &mut [QuestionDetail],
     quit_key: KeyCode,
 ) -> Option<Vec<String>> {
-    let rg = RawGuard::new();
+    let _rg = RawGuard::new();
     let max_idx = all_questions.len();
     let mut all_ans = vec!["".to_string(); max_idx];
     let mut is_all_pass = vec![false; max_idx];
     let mut curr_idx = 0;
+    let mut err_messagesc = "";
+    let err_h = (max_idx + 1) * 2 + 2;
+    let finish_h = err_h - 2;
     loop {
         let _ = terminal::enable_raw_mode();
         let mut full_text_of_hints = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[?7l".to_string();
@@ -169,19 +179,22 @@ fn get_multiple_input_base<F: Fn()>(
                 let hint = &question.hint;
                 let user_input = &question.user_input;
                 full_text_of_hints.push_str(&format!(
-                    "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m\x1b[7h",
+                    "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m\x1b[7h\
+                    \x1b[{};1H\x1b[K\x1b[1G\x1b[5m{err_messagesc}\x1b[0m",
                     if curr_idx == idx { 1 } else { 90 },
                     user_input,
+                    err_h
                 ))
             });
         full_text_of_hints.push_str(&format!(
-            "\n\n\r\x1b[{}mFinish\x1b[0m",
+            "\x1b[{};1H\x1b[{}mFinish\x1b[0m",
+            finish_h,
             if curr_idx == max_idx { 1 } else { 90 }
         ));
         print!("{full_text_of_hints}");
         show_img();
         let _ = stdout().flush();
-        match get_key(&rg) {
+        match get_key() {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
                     println!("\x1b[?1049l");
@@ -198,13 +211,20 @@ fn get_multiple_input_base<F: Fn()>(
                         curr_idx as u16 * 2 + 1,
                         all_questions[curr_idx].hint.width() as u16,
                     );
-                    if let Some(a) = ans {
-                        all_ans[curr_idx] = a;
-                        is_all_pass[curr_idx] = true;
-                    } else {
-                        all_ans[curr_idx] = "".to_string();
-                        is_all_pass[curr_idx] = false;
-                    };
+                    match ans {
+                        OkEnter(a) => {
+                            all_ans[curr_idx] = a;
+                            is_all_pass[curr_idx] = true;
+                            err_messagesc = "";
+                        }
+                        InvalidEnter => {
+                            if let Typing(typ) = &all_questions[curr_idx].enter_require {
+                                err_messagesc = typ.wrong_input_show_this;
+                            }
+                            is_all_pass[curr_idx] = false;
+                        }
+                        _ => continue,
+                    }
                 }
                 key if key == KeyCode::Char('w') || key == KeyCode::Up => {
                     curr_idx = if curr_idx == 0 { max_idx } else { curr_idx - 1 }

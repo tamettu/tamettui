@@ -1,7 +1,8 @@
 use crossterm::{cursor::position, event::KeyCode};
 use tamettui::{
-    MenuOutfit, Picture, QuestionDetail, RawGuard, TextBarOutfit, get_input, get_input_text_bar,
-    get_key, get_multiple_input, get_multiple_input_picture, menu,
+    MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
+    get_input::{EnterResult::OkEnter, get_input},
+    get_input_text_bar, get_key, get_multiple_input, get_multiple_input_picture, menu,
 };
 use unicode_width::UnicodeWidthStr;
 fn main() {
@@ -17,11 +18,10 @@ fn main() {
     println!("hello {name}");
 
     // get input but easy to edit
-    let raw_guard = RawGuard::new();
     let hint = "How old are you? ";
     println!("{hint}");
-    if let Some(age) = get_input_text_bar(
-        &TextBarOutfit::default(&raw_guard),
+    if let OkEnter(age) = get_input_text_bar(
+        &TextBarOutfit::default(),
         (position().unwrap().1) as u16,
         hint.width() as u16,
         None,
@@ -32,7 +32,7 @@ fn main() {
     // get key event easily
     println!("Please press [w] to continue!");
     loop {
-        if get_key(&raw_guard) //lsp dont move it!
+        if get_key() //lsp dont move it!
             .is_some_and(|k| k.code == KeyCode::Char('w'))
         {
             println!("\x1b[?1049l");
@@ -42,44 +42,47 @@ fn main() {
 
     // avoid user typo
     println!("\x1b[?1049h\x1b[?25l\x1b[2J");
-    let mut bar_color_menu_outfit = MenuOutfit::default(&raw_guard);
-    bar_color_menu_outfit.title =
-        "Choose your favorite color! (pink have special effect)".to_string();
+    let bar_color_menu_outfit = MenuOutfit {
+        title: "Choose your favorite color! (pink have special effect)".to_string(),
+        ..MenuOutfit::default()
+    };
     let text_bar_colors = vec!["pink", "white", "black", "blue"];
     let text_bar_colors_u8 = vec![45, 40, 0, 46];
-    let bar_color= // pp, my little mon can't handle that long
-        menu(&bar_color_menu_outfit, &text_bar_colors, 10, 10);
-    match &bar_color {
-        Some(a) if a == text_bar_colors[0] => println!("Hello {name}, you read rust book"),
-        _ => (),
+    let bar_color = match menu(&bar_color_menu_outfit, &text_bar_colors, 10, 10) {
+        OkEnter(a) if a == text_bar_colors[0] => {
+            println!("Hello {name}, you read rust book");
+            Some(a)
+        }
+        _ => None,
     };
 
     // ask multiple question
     // sutible for SQL (i actually don't know is it sutible, i never work on IT stuffs)
-    let mut basic_text_outfit = TextBarOutfit::default(&raw_guard);
-    basic_text_outfit.bar_length = 7;
-    basic_text_outfit.bar_color = (bar_color)
-        .map(|c| {
-            text_bar_colors_u8[text_bar_colors
-                .iter()
-                .position(|&item| item == c)
-                .unwrap_or(0)]
-        })
-        .unwrap_or(40);
+    let basic_text_outfit = TextBarOutfit {
+        bar_length: 7,
+        bar_color: bar_color
+            .map(|c| {
+                text_bar_colors_u8[text_bar_colors
+                    .iter()
+                    .position(|&item| item == c)
+                    .unwrap_or(0)]
+            })
+            .unwrap_or(40),
+        ..TextBarOutfit::default()
+    };
     let id = QuestionDetail::new_typing(
-        &raw_guard,
         "Please enter staff id > ",
         &basic_text_outfit,
         |id| id.len() <= 3 && id.parse::<i16>().is_ok(),
+        "ID must be digits and cant over 3 char, e.g. 001",
     );
     let name = QuestionDetail::new_typing(
-        &raw_guard,
         "Please enter staff name > ",
         &basic_text_outfit,
         |n| !n.is_empty() && n.parse::<f32>().is_err(),
+        "Name can't be empty and can't be number",
     );
     let email = QuestionDetail::new_typing(
-        &raw_guard,
         "Please Enter email > ",
         &basic_text_outfit,
         |yee| {
@@ -109,12 +112,13 @@ fn main() {
                 && dot_idx < yee.len().saturating_sub(1)
                 && ea_idx < dot_idx.saturating_sub(1)
         },
+        "Invalid email format!",
     );
     let emergency_contact_phone_number = QuestionDetail::new_typing(
-        &raw_guard,
         "Emergency contact phone number (not country front code, eg +44) > ",
         &basic_text_outfit,
         |s| s.is_empty() || s.parse::<u32>().is_ok(),
+        "keep it empty or enter the correct phone number",
     );
     let staff_personal_data = if basic_text_outfit.bar_color != 45 {
         get_multiple_input(
