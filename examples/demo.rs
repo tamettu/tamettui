@@ -73,7 +73,7 @@ fn main() {
     let id = QuestionDetail::new_typing(
         "Please enter staff id > ",
         &basic_text_outfit,
-        |id| id.len() <= 3 && id.parse::<i16>().is_ok(),
+        |id| id.len() == 3 && id.parse::<i16>().is_ok(),
         "ID must be digits and cant over 3 char, e.g. 001",
     );
     let name = QuestionDetail::new_typing(
