@@ -77,7 +77,7 @@ if let Some(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
 > - Run `cargo run --example demo` to try all features interactively!
 # Showcase (get_multiple_input)
 ## Text Bar (default):
-
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_text_bar.png?raw=true)
 ## Menu (default)
 ![Menu](https://github.com/tamettu/tamettui/blob/main/show_menu.png?raw=true)
 ## Video
