@@ -27,11 +27,53 @@ provides some simple tools for TUI apps.
 
 # Code example
 ## get input:
-```
+```rust
 use tamettui::get_input;
 
 let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
 println!("Hello, {name}!");
+```
+
+## menu:
+```rust
+use tamettui::{EnterResult, MenuOutfit, menu};
+
+let outfit = MenuOutfit {
+    title: "Pick a theme color:".to_string(),
+    ..MenuOutfit::default()
+};
+
+let colors = vec!["pink", "white", "black", "blue"];
+if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
+    println!("Selected: {choice}");
+}
+```
+
+## Get Multiple Ans
+```rust
+use crossterm::event::KeyCode;
+use tamettui::{EnterResult, QuestionDetail, TextBarOutfit, get_multiple_input};
+
+let outfit = TextBarOutfit::default();
+
+let id = QuestionDetail::new_typing(
+    "Staff ID > ",
+    &outfit,
+
+    |id| !id.is_empty() && id.parse::<i16>().is_ok(),
+    "ID Can't be Empty and Must be Digits!",
+);
+let name = QuestionDetail::new_typing(
+    "Staff Name > ",
+    &outfit,
+
+    |n| !n.is_empty() && n.parse::<f32>().is_err(),
+    "Name Can't be Empty!",
+);
+
+if let EnterResult::OkEnter(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
+    println!("Submitted: {}", answers.join(", "));
+}
 ```
 ## menu:
 ```
