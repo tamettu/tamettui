@@ -59,8 +59,8 @@ let outfit = TextBarOutfit::default();
 let id = QuestionDetail::new_typing(
     "Staff ID > ",
     &outfit,
-
     |id| !id.is_empty() && id.parse::<i16>().is_ok(),
+    "ID Can't be Empty and Must be Digits!"
 );
 let name = QuestionDetail::new_typing(
     "Staff Name > ",
