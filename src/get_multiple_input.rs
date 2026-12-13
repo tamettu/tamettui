@@ -179,9 +179,10 @@ fn get_multiple_input_base<F: Fn()>(
                 let hint = &question.hint;
                 let user_input = &question.user_input;
                 full_text_of_hints.push_str(&format!(
-                    "\x1b[{h};1H\x1b[{}m{hint}{}\x1b[0m\x1b[7h\
+                    "\x1b[{h};1H\x1b[{}m{}. {hint}{}\x1b[0m\x1b[7h\
                     \x1b[{};1H\x1b[K\x1b[1G\x1b[5m{err_messagesc}\x1b[0m",
                     if curr_idx == idx { 1 } else { 90 },
+                    idx + 1,
                     user_input,
                     err_h
                 ))
