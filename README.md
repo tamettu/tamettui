@@ -75,46 +75,7 @@ if let EnterResult::OkEnter(answers) = get_multiple_input(&mut vec![id, name], K
     println!("Submitted: {}", answers.join(", "));
 }
 ```
-## menu:
-```
-use tamettui::EnterResult;
-use tamettui::{MenuOutfit, RawGuard, menu};
 
-let outfit = MenuOutfit {
-title: "Pick a theme color:".to_string(),
-..MenuOutfit::default()
-}
-
-let colors = vec!["pink", "white", "black", "blue"];
-if let OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
-    println!("Selected: {choice}");
-}
-```
-## Get Multiple Ans
-```
-use crossterm::event::KeyCode;
-use tamettui::get_input::EnterResult;
-use tamettui::{QuestionDetail, RawGuard, TextBarOutfit, get_multiple_input};
-
-let outfit = TextBarOutfit::default();
-
-let id = QuestionDetail::new_typing(
-    "Staff ID > ",
-    &outfit,
-    |id| !id.is_empty() && id.parse::<i16>().is_ok(),
-    "ID Can't be Empty and Must be Digits!"
-);
-let name = QuestionDetail::new_typing(
-    "Staff Name > ",
-    &outfit,
-    |n| !n.is_empty() && n.parse::<f32>().is_err(),
-    "Name Can't be Empty!"
-);
-
-if let OkEnter(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
-    println!("Submitted: {}", answers.join(", "));
-}
-```
 > - Click [Here](examples/demo.rs) for more examples.
 > - Run `cargo run --example demo` to try all features interactively!
 # Showcase (get_multiple_input)
