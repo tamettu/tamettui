@@ -65,8 +65,8 @@ let id = QuestionDetail::new_typing(
 let name = QuestionDetail::new_typing(
     "Staff Name > ",
     &outfit,
-
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
+    "Name Can't be Empty!"
 );
 
 if let OkEnter(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
