@@ -35,41 +35,41 @@ println!("Hello, {name}!");
 ```
 ## menu:
 ```
+use tamettui::EnterResult;
 use tamettui::{MenuOutfit, RawGuard, menu};
 
-let rg = RawGuard::new();
-let mut outfit = MenuOutfit::default(&rg);
-outfit.title = "Pick a theme color:".to_string();
+let outfit = MenuOutfit {
+title: "Pick a theme color:".to_string(),
+..MenuOutfit::default()
+}
 
 let colors = vec!["pink", "white", "black", "blue"];
-if let Some(choice) = menu(&outfit, &colors, 5, 5) {
+if let OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
     println!("Selected: {choice}");
 }
 ```
 ## Get Multiple Ans
 ```
 use crossterm::event::KeyCode;
+use tamettui::get_input::EnterResult;
 use tamettui::{QuestionDetail, RawGuard, TextBarOutfit, get_multiple_input};
 
-let rg = RawGuard::new();
-let outfit = TextBarOutfit::default(&rg);
+let outfit = TextBarOutfit::default();
 
 let id = QuestionDetail::new_typing(
-    &rg,
     "Staff ID > ",
     &outfit,
 
     |id| !id.is_empty() && id.parse::<i16>().is_ok(),
 );
 let name = QuestionDetail::new_typing(
-    &rg,
     "Staff Name > ",
     &outfit,
 
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
 );
 
-if let Some(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
+if let OkEnter(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
     println!("Submitted: {}", answers.join(", "));
 }
 ```
