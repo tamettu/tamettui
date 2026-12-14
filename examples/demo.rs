@@ -51,10 +51,10 @@ fn main() {
     };
     let text_bar_colors = vec!["pink", "white", "black", "blue"];
     let text_bar_colors_val = vec![
-        Color::BackGroundRgb(255, 117, 143),
+        Color::BackgroundRgb(255, 117, 143),
         Color::Ansi(40),
         Color::Ansi(0),
-        Color::BackGroundRgb(72, 149, 239),
+        Color::BackgroundRgb(72, 149, 239),
     ];
     let bar_color = match menu(&bar_color_menu_outfit, &text_bar_colors, 10, 10) {
         OkEnter(a) if a == text_bar_colors[0] => {
@@ -149,7 +149,7 @@ fn main() {
         "keep it empty or enter the correct phone number",
     );
 
-    let staff_personal_data = if basic_text_outfit.bar_color != Color::BackGroundRgb(255, 117, 143)
+    let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
         inputs!(KeyCode::Esc;
             id, name, gender, email, emergency_contact_phone_number,

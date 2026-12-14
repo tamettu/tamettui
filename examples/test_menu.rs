@@ -116,9 +116,9 @@ fn is_valid_color(input: &str) -> bool {
     parts.len() == 3 && parts.iter().all(|p| p.trim().parse::<u8>().is_ok())
 }
 
-fn parse_color(input: &str, is_bg: bool, fallback: u16) -> Color {
+fn parse_color(input: &str, is_bg: bool, fallback: u8) -> Color {
     let s = input.trim();
-    if let Ok(code) = s.parse::<u16>() {
+    if let Ok(code) = s.parse::<u8>() {
         return Color::Ansi(code);
     }
     let parts: Vec<&str> = s.split(',').collect();
@@ -129,7 +129,7 @@ fn parse_color(input: &str, is_bg: bool, fallback: u16) -> Color {
             parts[2].trim().parse::<u8>(),
         ) {
             return if is_bg {
-                Color::BackGroundRgb(r, g, b)
+                Color::BackgroundRgb(r, g, b)
             } else {
                 Color::FrontRgb(r, g, b)
             };
@@ -142,9 +142,9 @@ fn format_color_code(color: Color) -> String {
     match color {
         Color::Ansi(c) => format!("Color::Ansi({c})"),
         Color::Front256(c) => format!("Color::Front256({c})"),
-        Color::BackGround256(c) => format!("Color::BackGround256({c})"),
+        Color::Background256(c) => format!("Color::Background256({c})"),
         Color::FrontRgb(r, g, b) => format!("Color::FrontRgb({r}, {g}, {b})"),
-        Color::BackGroundRgb(r, g, b) => format!("Color::BackGroundRgb({r}, {g}, {b})"),
+        Color::BackgroundRgb(r, g, b) => format!("Color::BackgroundRgb({r}, {g}, {b})"),
     }
 }
 

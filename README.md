@@ -6,25 +6,40 @@ provides some simple tools for TUI apps.
 
 # Fns 
 ## get_input
-  - `get_input`: gets user input like Python's `input()`
-  
+  - `get_input`: gets user input like Python's `input()`  
   - `get_input_text_bar`: gets user input within a fixed-width bar
   that allows easy text editing (and looks fancier)
-  
+  - `get_ome_input_text_bar`: same as above fn but will return once get a char
+for something like ime idk you think how to use it yourselves.
   - `get_key`: captures a user key press
 ## menu
-  - `menu`: shows a fancy menu that limits user input
+  - `menu`:
+    * shows a fancy menu that limits user input
+    * provide over 20 menu theme for you guys to use. no thanks no thanks.
 ## get_multiple_input
   - `get_multiple_input`: takes a list of questions,
   shows all questions automatically, and supports typing or
   multiple-choice options to let users input more conveniently.
-
   - `get_multiple_input_picture`: same as the above one, except you can
   show an image on the screen. Don't ask what it is for, IDK!
-
   - `inputs!`: a macro that provides an easier API to call both
     `get_multiple_input` && `get_multiple_input_picture`
-
+  - `QuestionDetail::clean_curr_input`: remove curr_input when maybe you want to ues same
+question but dont need to old ans. very useful ga, try it try it. also send me star pls.
+  - `call_when_special`: a fn inside `QuestionDetail::new_menu_with_special` that can config my user and run it when it match the specific option.
+ like gender if selected other user can config `call_when_special` to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
+## box_case_outfit
+  - `BoxCaseOutfit`:
+    * provide a box case for both MenuOutfit and TextBarOutfit
+    * and provide many different theme that user can choice one that click all of their `boxes`
+## color
+  - `Color`: a enum that provide 5 options[
+        * Ansi(u8) for all ansi default color
+        * Front256(u8) for all color in range 255
+        * Background256(u8) same as above one but it is at background
+        * FrontRgb(u8,u8,u8) for all color in rgb you get it right.
+        * Backgroundrgb(u8,u8,u8) no need explain la, same ah same ah but backgruond
+    ]
 # Features
 1. All UI elements are configurable and can be repositioned in the terminal.
 2. This crate only uses `crossterm` and `unicode_width`.
@@ -39,23 +54,27 @@ let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
 println!("Hello, {name}!");
 ```
 
-## 2. Easy to edit text bar for user:
+## 2. Easy to edit text bar for user (with optional `BoxCaseOutfit` border):
 ```rust
-use tamettui::{EnterResult, TextBarOutfit, get_input_text_bar};
+use tamettui::{BoxCaseOutfit, EnterResult, TextBarOutfit, get_input_text_bar};
 
-let outfit = TextBarOutfit::default();
-if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 1, 1, None) {
+let outfit = TextBarOutfit {
+    bar_case: Some(BoxCaseOutfit::default()),
+    ..TextBarOutfit::default()
+};
+
+if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 2, 2, None) {
     println!("Age: {age}");
 }
 ```
 
-## 3. For fixed question don't want user typo:
+## 3. For fixed question don't want user typo (using a built-in TrueColor theme):
 ```rust
 use tamettui::{EnterResult, MenuOutfit, menu};
 
 let outfit = MenuOutfit {
-    title: "Pick a theme color:".to_string(),
-    ..MenuOutfit::default()
+    title: "Pick a theme color:",
+    ..MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah()
 };
 
 let colors = vec!["pink", "white", "black", "blue"];
@@ -64,13 +83,19 @@ if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
 }
 ```
 
-## 4. Get multiple answers:
+## 4. Get multiple answers (with nested follow-up when `"Other"` is chosen):
 ```rust
 use crossterm::event::KeyCode;
-use tamettui::{EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, inputs};
+use tamettui::{
+    BoxCaseOutfit, EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar,
+    inputs,
+};
 
-let text_outfit = TextBarOutfit::default();
-let menu_outfit = MenuOutfit::default();
+let text_outfit = TextBarOutfit {
+    bar_case: Some(BoxCaseOutfit::default()),
+    ..TextBarOutfit::default()
+};
+let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
 let mut id = QuestionDetail::new_typing(
     "Staff ID > ",
@@ -88,10 +113,12 @@ let mut name = QuestionDetail::new_typing(
     "Name Can't be Empty!",
 );
 
-let mut gender = QuestionDetail::new_menu(
+let mut gender = QuestionDetail::new_menu_with_special(
     "Gender > ",
     &menu_outfit,
     &["Male", "Female", "Other", "N/A"],
+    Some("Other"),
+    Some(|h, c| get_input_text_bar(&text_outfit, h, c, None)),
 );
 
 // Use `inputs!(KeyCode::Esc, &pic; id, name, gender)` if you want to display an image alongside the form
@@ -99,6 +126,7 @@ if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
 ```
+
 
 > - Click [Here](examples/demo.rs) for more examples.
 > - Run `cargo run --example demo` to try all features interactively!
