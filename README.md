@@ -1,3 +1,5 @@
+[![Crates.io](https://shields.io)](https://crates.io/crates/tamettui/)
+[![GitHub](https://shields.io)](https://github.com/tamettu/tamettui)
 # Intro
 This is a lightweight crate that
 provides some simple tools for TUI apps.
