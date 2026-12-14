@@ -132,7 +132,7 @@ impl MenuOutfit {
         let _ = stdout().flush();
     }
 }
-pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> EnterResult {
+pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> EnterResult<String> {
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
     let mut width = options.iter().map(|o| o.width()).max().expect(

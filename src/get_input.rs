@@ -9,8 +9,8 @@ use crossterm::{
 };
 use std::io::{Write, stdin, stdout};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
-pub enum EnterResult {
-    OkEnter(String),
+pub enum EnterResult<T> {
+    OkEnter(T),
     Quit,
     InvalidEnter,
 }
@@ -202,7 +202,7 @@ fn get_input_text_bar_base(
     h: u16,
     c: u16,
     curr_message: Option<&str>,
-) -> EnterResult {
+) -> EnterResult<String> {
     let _rg = RawGuard::new();
     let _ = enable_raw_mode();
     let mut full_message: Vec<char> = curr_message.map(|c| c.chars().collect()).unwrap_or(vec![]);
@@ -267,7 +267,7 @@ pub fn get_input_text_bar(
     h: u16,
     c: u16,
     curr_message: Option<&str>,
-) -> EnterResult {
+) -> EnterResult<String> {
     get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
 }
 pub fn get_one_input_text_bar(
@@ -275,7 +275,7 @@ pub fn get_one_input_text_bar(
     h: u16,
     c: u16,
     curr_message: Option<&str>,
-) -> EnterResult {
+) -> EnterResult<String> {
     get_input_text_bar_base(SingleInput, text_outfit, h, c, curr_message)
 }
 

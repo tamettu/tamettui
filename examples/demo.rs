@@ -70,19 +70,24 @@ fn main() {
             .unwrap_or(40),
         ..TextBarOutfit::default()
     };
-    let id = QuestionDetail::new_typing(
+    let mut id = QuestionDetail::new_typing(
         "Please enter staff id > ",
         &basic_text_outfit,
         |id| id.len() == 3 && id.parse::<i16>().is_ok(),
         "ID must be digits and cant over 3 char, e.g. 001",
     );
-    let name = QuestionDetail::new_typing(
+    let mut name = QuestionDetail::new_typing(
         "Please enter staff name > ",
         &basic_text_outfit,
         |n| !n.is_empty() && n.parse::<f32>().is_err(),
         "Name can't be empty and can't be number",
     );
-    let email = QuestionDetail::new_typing(
+    let mut gender = QuestionDetail::new_menu(
+        "Please Choice your gender ",
+        &MenuOutfit::default(),
+        &["Male", "Female", "Other", "N/A"],
+    );
+    let mut email = QuestionDetail::new_typing(
         "Please Enter email > ",
         &basic_text_outfit,
         |yee| {
@@ -114,7 +119,7 @@ fn main() {
         },
         "Invalid email format!",
     );
-    let emergency_contact_phone_number = QuestionDetail::new_typing(
+    let mut emergency_contact_phone_number = QuestionDetail::new_typing(
         "Emergency contact phone number (not country front code, eg +44) > ",
         &basic_text_outfit,
         |s| s.is_empty() || s.parse::<u32>().is_ok(),
@@ -122,18 +127,21 @@ fn main() {
     );
     let staff_personal_data = if basic_text_outfit.bar_color != 45 {
         get_multiple_input(
-            &mut vec![id, name, email, emergency_contact_phone_number],
+            &mut vec![&mut id, name, gender, email, emergency_contact_phone_number],
             KeyCode::Esc,
         )
     } else {
         get_multiple_input_picture(
             &pic,
-            &mut vec![id, name, email, emergency_contact_phone_number],
+            &mut vec![id, name, gender, email, emergency_contact_phone_number],
             KeyCode::Esc,
         )
     };
-    if let Some(spd) = staff_personal_data {
-        println!("{}", spd.join(","));
+    if let OkEnter(_) = staff_personal_data {
+        println!(
+            "{},{},{},{},{}",
+            id, name, gender, email, emergency_contact_phone_number
+        );
     } else {
         println!("User Quit!");
     }

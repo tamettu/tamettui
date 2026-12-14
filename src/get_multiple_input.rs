@@ -5,7 +5,7 @@ use crate::menu::{MenuOutfit, menu};
 use crossterm::event::KeyCode;
 use crossterm::terminal;
 use std::collections::VecDeque;
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
 pub struct Picture<'a> {
@@ -87,8 +87,14 @@ impl<'a> EnterRequire<'a> {
 pub struct QuestionDetail<'a> {
     enter_require: EnterRequire<'a>,
     pub hint: &'a str,
-    user_input: String,
+    curr_input: String,
 }
+impl fmt::Display for QuestionDetail<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.curr_input)
+    }
+}
+
 impl<'a> QuestionDetail<'a> {
     pub fn new_typing(
         hint: &'a str,
@@ -101,7 +107,7 @@ impl<'a> QuestionDetail<'a> {
         QuestionDetail {
             enter_require,
             hint,
-            user_input: "".to_string(),
+            curr_input: "".to_string(),
         }
     }
     pub fn new_menu(hint: &'a str, menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
@@ -109,10 +115,10 @@ impl<'a> QuestionDetail<'a> {
         QuestionDetail {
             enter_require,
             hint,
-            user_input: "".to_string(),
+            curr_input: "".to_string(),
         }
     }
-    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult {
+    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
         let middle_length = typing_detial.textbar_outfit.bar_length as usize + 2;
         let next_line = format!("\r\n\x1b[{c}G");
         let mut box_top = "╭".to_string();
@@ -129,7 +135,7 @@ impl<'a> QuestionDetail<'a> {
             typing_detial.textbar_outfit,
             h + 1,
             c + 2,
-            Some(&self.user_input),
+            Some(&self.curr_input),
         ) {
             Quit => Quit,
             OkEnter(result) => {
@@ -141,28 +147,31 @@ impl<'a> QuestionDetail<'a> {
             _ => EnterResult::InvalidEnter,
         }
     }
-    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> EnterResult {
+    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
         menu(mc_data.menu_outfit, mc_data.choices, h, c)
     }
-    pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult {
+    pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {
             EnterRequire::Typing(a) => self.get_typing(a, h, c),
             EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
         };
-        if let OkEnter(r) = &result {
-            self.user_input = r.to_string();
+        match result {
+            OkEnter(r) => {
+                self.curr_input = r;
+                OkEnter(())
+            }
+            Quit => Quit,
+            InvalidEnter => InvalidEnter,
         }
-        result
     }
 }
 fn get_multiple_input_base<F: Fn()>(
     show_img: F,
-    all_questions: &mut [QuestionDetail],
+    all_questions: &mut [&mut QuestionDetail],
     quit_key: KeyCode,
-) -> Option<Vec<String>> {
+) -> EnterResult<()> {
     let _rg = RawGuard::new();
     let max_idx = all_questions.len();
-    let mut all_ans = vec!["".to_string(); max_idx];
     let mut is_all_pass = vec![false; max_idx];
     let mut curr_idx = 0;
     let mut err_messagesc = "";
@@ -177,7 +186,7 @@ fn get_multiple_input_base<F: Fn()>(
             .for_each(|(idx, question)| {
                 let h = (idx + 1) * 2;
                 let hint = &question.hint;
-                let user_input = &question.user_input;
+                let user_input = &question.curr_input;
                 full_text_of_hints.push_str(&format!(
                     "\x1b[{h};1H\x1b[{}m{}. {hint}{}\x1b[0m\x1b[7h\
                     \x1b[{};1H\x1b[K\x1b[1G\x1b[5m{err_messagesc}\x1b[0m",
@@ -199,22 +208,21 @@ fn get_multiple_input_base<F: Fn()>(
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
                     println!("\x1b[?1049l");
-                    return None;
+                    return Quit;
                 }
                 key if key == KeyCode::Enter => {
                     if curr_idx == max_idx && !is_all_pass.iter().any(|c| !c) {
                         println!("\x1b[?1049l");
-                        return Some(all_ans);
+                        return OkEnter(());
                     } else if curr_idx == max_idx {
                         continue;
                     }
                     let ans = all_questions[curr_idx].get_input(
                         curr_idx as u16 * 2 + 1,
-                        all_questions[curr_idx].hint.width() as u16,
+                        all_questions[curr_idx].hint.width() as u16 + 3,
                     );
                     match ans {
-                        OkEnter(a) => {
-                            all_ans[curr_idx] = a;
+                        OkEnter(_) => {
                             is_all_pass[curr_idx] = true;
                             err_messagesc = "";
                         }
@@ -240,15 +248,15 @@ fn get_multiple_input_base<F: Fn()>(
     }
 }
 pub fn get_multiple_input(
-    all_questions: &mut [QuestionDetail],
+    all_questions: &mut [&mut QuestionDetail],
     quit_key: KeyCode,
-) -> Option<Vec<String>> {
+) -> EnterResult<()> {
     get_multiple_input_base(|| (), all_questions, quit_key)
 }
 pub fn get_multiple_input_picture(
     picture: &Picture,
-    all_questions: &mut [QuestionDetail],
+    all_questions: &mut [&mut QuestionDetail],
     quit_key: KeyCode,
-) -> Option<Vec<String>> {
+) -> EnterResult<()> {
     get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
