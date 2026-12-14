@@ -67,11 +67,13 @@ impl<'a> Picture<'a> {
     }
 }
 struct MultipleChoiceDetail<'a> {
-    menu_outfit: &'a MenuOutfit,
+    menu_outfit: &'a MenuOutfit<'a>,
     choices: &'a [&'a str],
+    special_option: Option<&'a str>,
+    call_when_special: Option<fn(h: u16, c: u16) -> EnterResult<String>>,
 }
 struct TypingDetail<'a> {
-    textbar_outfit: &'a TextBarOutfit,
+    textbar_outfit: &'a TextBarOutfit<'a>,
     require: fn(&str) -> bool,
     wrong_input_show_this: &'a str,
 }
@@ -91,10 +93,17 @@ impl<'a> EnterRequire<'a> {
             wrong_input_show_this,
         })
     }
-    fn new_menu(menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
+    fn new_menu(
+        menu_outfit: &'a MenuOutfit,
+        choices: &'a [&'a str],
+        special_option: Option<&'a str>,
+        call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
+    ) -> Self {
         EnterRequire::MultipleChoice(MultipleChoiceDetail {
             menu_outfit,
             choices,
+            special_option,
+            call_when_special,
         })
     }
 }
@@ -125,44 +134,58 @@ impl<'a> QuestionDetail<'a> {
         }
     }
     pub fn new_menu(hint: &'a str, menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
-        let enter_require = EnterRequire::new_menu(menu_outfit, choices);
+        let enter_require = EnterRequire::new_menu(menu_outfit, choices, None, None);
         QuestionDetail {
             enter_require,
             hint,
             curr_input: "".to_string(),
         }
     }
-    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
-        let middle_length = typing_detial.textbar_outfit.bar_length as usize + 2;
-        let next_line = format!("\r\n\x1b[{c}G");
-        let mut box_top = "╭".to_string();
-        box_top.push_str(&"─".repeat(middle_length));
-        box_top.push('╮');
-        let mut box_middle = "│".to_string();
-        box_middle.push_str(&" ".repeat(middle_length));
-        box_middle.push('│');
-        let mut box_bottom = "╰".to_string();
-        box_bottom.push_str(&"─".repeat(middle_length));
-        box_bottom.push('╯');
-        println!("\x1b[{h};{c}H{box_top}{next_line}{box_middle}{next_line}{box_bottom}",);
-        match get_input_text_bar(
-            typing_detial.textbar_outfit,
-            h + 1,
-            c + 2,
-            Some(&self.curr_input),
-        ) {
-            Quit => Quit,
-            OkEnter(result) => {
-                if (typing_detial.require)(&result) {
-                    return OkEnter(result);
-                }
-                return EnterResult::InvalidEnter;
-            }
-            _ => EnterResult::InvalidEnter,
+    pub fn new_menu_with_special(
+        hint: &'a str,
+        menu_outfit: &'a MenuOutfit,
+        choices: &'a [&'a str],
+        special_option: Option<&'a str>,
+        call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
+    ) -> Self {
+        let enter_require = EnterRequire::MultipleChoice(MultipleChoiceDetail {
+            menu_outfit,
+            choices,
+            special_option,
+            call_when_special,
+        });
+        QuestionDetail {
+            enter_require,
+            hint,
+            curr_input: "".to_string(),
         }
     }
+
+    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
+        let result = get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input));
+
+        if let OkEnter(r) = &result {
+            if (typing_detial.require)(&r) {
+                return OkEnter(r.to_string());
+            } else {
+                return InvalidEnter;
+            }
+        }
+        result
+    }
     fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
-        menu(mc_data.menu_outfit, mc_data.choices, h, c)
+        let result = menu(mc_data.menu_outfit, mc_data.choices, h, c);
+        if let (OkEnter(selected_option), Some(special_option)) // lsp it is too long!
+        = (&result, mc_data.special_option)
+        {
+            if selected_option == special_option {
+                match mc_data.call_when_special {
+                    Some(call_me) => return (call_me)(h, c),
+                    _ => return InvalidEnter,
+                }
+            }
+        }
+        result
     }
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {

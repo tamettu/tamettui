@@ -1,6 +1,9 @@
-use crate::get_input::{
-    EnterResult::OkEnter,
-    InputMode::{ContinuousInput, SingleInput},
+use crate::{
+    box_case::BoxCaseOutfit,
+    get_input::{
+        EnterResult::OkEnter,
+        InputMode::{ContinuousInput, SingleInput},
+    },
 };
 use crossterm::{
     self,
@@ -30,14 +33,16 @@ enum InputMode {
     SingleInput,
     ContinuousInput,
 }
-pub struct TextBarOutfit {
+pub struct TextBarOutfit<'a> {
     pub cursor: char,
     pub text_color: u16,
     pub bar_color: u16,
     pub bar_length: u16,
     pub quit_key: KeyCode,
+    pub bar_case: Option<BoxCaseOutfit<'a>>,
+    pub bar_case_color: u16,
 }
-impl Default for TextBarOutfit {
+impl Default for TextBarOutfit<'_> {
     fn default() -> Self {
         TextBarOutfit {
             cursor: '|',
@@ -45,16 +50,20 @@ impl Default for TextBarOutfit {
             bar_color: 100,
             bar_length: 30,
             quit_key: KeyCode::Esc,
+            bar_case: None,
+            bar_case_color: 39,
         }
     }
 }
-impl TextBarOutfit {
+impl<'a> TextBarOutfit<'a> {
     pub fn new(
         cursor: char,
         text_color: u16,
         bar_color: u16,
         bar_length: u16,
         quit_key: KeyCode,
+        bar_case: Option<BoxCaseOutfit<'a>>,
+        bar_case_color: u16,
     ) -> Self {
         TextBarOutfit {
             cursor,
@@ -62,6 +71,8 @@ impl TextBarOutfit {
             bar_color,
             bar_length,
             quit_key,
+            bar_case,
+            bar_case_color,
         }
     }
     fn add_padding_to_text(&self, curr_text: Option<&str>) -> String {
@@ -197,12 +208,33 @@ impl TextBarOutfit {
 fn get_input_text_bar_base(
     input_mode: InputMode,
     text_outfit: &TextBarOutfit,
-    h: u16,
-    c: u16,
+    bar_h: u16,
+    bar_c: u16,
     curr_message: Option<&str>,
 ) -> EnterResult<String> {
     let _rg = RawGuard::new();
     let _ = enable_raw_mode();
+    let (h, c) = if let Some(bar_case) = &text_outfit.bar_case {
+        let h = bar_h.saturating_sub(1);
+        let middle_length = text_outfit.bar_length as usize + 2;
+        let next_line = format!("\r\n\x1b[{bar_c}G");
+        println!(
+            "\x1b[{h};{bar_c}H\x1b[{}m\
+            {}{hor}{}{next_line}\
+            {vec}\x1b[{middle_length}C{vec}{next_line}\
+            {}{hor}{}\x1b[0m",
+            text_outfit.bar_case_color,
+            bar_case.box_top_left,
+            bar_case.box_top_right,
+            bar_case.box_bottom_left,
+            bar_case.box_bottom_right,
+            vec = bar_case.box_vec,
+            hor = bar_case.box_hor.repeat(middle_length)
+        );
+        (bar_h, bar_c + 2)
+    } else {
+        (bar_h, bar_c)
+    };
     let mut full_message: Vec<char> = curr_message.map(|c| c.chars().collect()).unwrap_or(vec![]);
     let mut curr_index = full_message.len();
     loop {

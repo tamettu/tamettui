@@ -1,3 +1,4 @@
+use crate::box_case::BoxCaseOutfit;
 use crate::get_input::EnterResult::OkEnter;
 use crate::get_input::{EnterResult, RawGuard, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
@@ -5,8 +6,9 @@ use crossterm::terminal;
 use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
-pub struct MenuOutfit {
+pub struct MenuOutfit<'a> {
     pub title: String,
+    pub box_case: BoxCaseOutfit<'a>,
     pub case_color: u8,
     pub highlight_color: u8,
     pub text_color: u8,
@@ -14,24 +16,28 @@ pub struct MenuOutfit {
     pub max_choices_per_page: u16,
     pub min_width: u16,
     pub quit_key: KeyCode,
+    pub cursor: &'a str,
 }
-impl Default for MenuOutfit {
+impl Default for MenuOutfit<'_> {
     fn default() -> Self {
         Self {
             title: "".to_string(),
-            case_color: 33,
-            highlight_color: 45,
-            text_color: 30,
-            text_case_color: 46,
+            box_case: BoxCaseOutfit::default(),
+            case_color: 39,
+            highlight_color: 7,
+            text_color: 39,
+            text_case_color: 49,
             max_choices_per_page: 6,
-            min_width: 12,
+            min_width: 10,
             quit_key: KeyCode::Esc,
+            cursor: "⏵",
         }
     }
 }
-impl MenuOutfit {
+impl<'a> MenuOutfit<'a> {
     pub fn new(
         title: String,
+        box_case: BoxCaseOutfit<'a>,
         case_color: u8,
         highlight_color: u8,
         text_color: u8,
@@ -39,16 +45,19 @@ impl MenuOutfit {
         max_choices_per_page: u16,
         min_width: u16,
         quit_key: KeyCode,
+        cursor: &'a str,
     ) -> Self {
         MenuOutfit {
             title,
             case_color,
+            box_case,
             highlight_color,
             text_color,
             text_case_color,
             max_choices_per_page,
             min_width,
             quit_key,
+            cursor,
         }
     }
     fn add_padding_to_text(&self, text: &str, max_width: usize, pad_text: &str) -> String {
@@ -79,33 +88,40 @@ impl MenuOutfit {
         //------ ------------ ------- ------------ ------------ ------------ ----------
         let next_line = format!("\r\n\x1b[{c}C");
         let top = &format!(
-            "\x1b[{h}H\x1b[{c}C{}{next_line}\x1b[{}m{next_line}╭{}╮\x1b[0m{next_line}",
+            "\x1b[{h}H\x1b[{c}C{}{next_line}\
+            \x1b[{}m{next_line}\
+            {}{}{}\x1b[0m{next_line}",
             self.title,
             self.case_color,
-            self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, "─"),
+            self.box_case.box_top_left,
+            self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, self.box_case.box_hor),
+            self.box_case.box_top_right,
         );
         let bottom = &format!(
-            "\x1b[{}m╰{}╯\x1b[0m{next_line}",
+            "\x1b[{}m{}{}{}\x1b[0m{next_line}",
             self.case_color,
+            self.box_case.box_bottom_left,
             self.add_padding_to_text(
                 &format!(" (p.{curr_page}/{total_page}) "),
                 width_add_gap,
-                "─"
+                self.box_case.box_hor,
             ),
+            self.box_case.box_bottom_right,
         );
         let middle = &format!(
-            "\x1b[{}m│{}│\x1b[0m{next_line}",
+            "\x1b[{}m{vec}{}{vec}\x1b[0m{next_line}",
             self.case_color,
-            " ".repeat(width_add_gap)
+            " ".repeat(width_add_gap),
+            vec = self.box_case.box_vec,
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
         full_text.push_str(&format!("{}{}", top, middle));
         options.iter().enumerate().for_each(|(idx,choice)| {
             let _ = write!(
                 full_text,
-                "\x1b[{c}m│ \x1b[0m\x1b[{t}m\x1b[{h}m{}\x1b[0m\x1b[{c}m │\x1b[0m{next_line}{middle}",
+                "\x1b[{c}m{vec} \x1b[0m\x1b[{t}m\x1b[{h}m{}\x1b[0m\x1b[{c}m {vec}\x1b[0m{next_line}{middle}",
                 self.add_padding_to_text(
-                    &format!("{}{}", if curr_index == idx { "❥" } else { "" }, choice),
+                    &format!("{}{}", if curr_index == idx { self.cursor } else { "" }, choice),
                     width_for_highlight,
                     " "
                 ),
@@ -116,6 +132,7 @@ impl MenuOutfit {
                     self.text_case_color
                 },
                 t = self.text_color,
+                vec = self.box_case.box_vec,
             );
         });
         //------ ------------ ------- ------------ ------------ ------------ ----------
