@@ -20,6 +20,9 @@ provides some simple tools for TUI apps.
   - `get_multiple_input_picture`: same as the above one, except you can
   show an image on the screen. Don't ask what it is for, IDK!
 
+  - `inputs!`: a macro that provides an easier API to call both
+    `get_multiple_input` && `get_multiple_input_picture`
+
 # Features
 1. All UI elements are configurable and can be repositioned in the terminal.
 2. This crate only uses `crossterm` and `unicode_width`.
@@ -89,7 +92,7 @@ let mut gender = QuestionDetail::new_menu(
     &["Male", "Female", "Other", "N/A"],
 );
 
-// Use `inputs!(&pic, KeyCode::Esc; id, name, gender)` if you want to display an image alongside the form
+// Use `inputs!(KeyCode::Esc, &pic; id, name, gender)` if you want to display an image alongside the form
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
@@ -97,7 +100,7 @@ if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
 
 > - Click [Here](examples/demo.rs) for more examples.
 > - Run `cargo run --example demo` to try all features interactively!
-# Showcase (get_multiple_input)
+# Showcase (get_multiple_input)(picture version)
 ## Text Bar (default):
 ![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_text_bar.png?raw=true)
 ## Menu (default)

@@ -56,33 +56,27 @@ impl TextBarOutfit {
         bar_length: u16,
         quit_key: KeyCode,
     ) -> Self {
-        let this_bar_length = bar_length.max(3);
         TextBarOutfit {
             cursor,
             text_color,
             bar_color,
-            bar_length: this_bar_length,
+            bar_length,
             quit_key,
         }
     }
     fn add_padding_to_text(&self, curr_text: Option<&str>) -> String {
+        let max_width = self.bar_length.max(3) as usize;
         let Some(text) = curr_text else {
             return " ".repeat(self.bar_length as usize).to_string();
         };
         let actual_len_of_the_text = text.width() + self.cursor.width().unwrap_or(0);
-        let total_space = if (self.bar_length as usize)
-            .checked_sub(actual_len_of_the_text)
-            .is_some()
-        {
-            (self.bar_length as usize) - actual_len_of_the_text
-        } else {
-            0
-        };
+        let total_space = max_width.saturating_sub(actual_len_of_the_text);
         let mut result: String = text.to_string();
         result.push_str(&" ".repeat(total_space));
         result
     }
     fn get_range_text_leader(&self, full_message: &[char], curr_index: usize) -> Option<String> {
+        let max_width = self.bar_length.max(3) as usize;
         if full_message.is_empty() {
             return None;
         }
@@ -92,7 +86,7 @@ impl TextBarOutfit {
             .filter_map(|c| c.width())
             .collect::<Vec<usize>>();
         // Not over the bar
-        if all_char_len.iter().sum::<usize>() + self_cursor_len < self.bar_length as usize {
+        if all_char_len.iter().sum::<usize>() + self_cursor_len < max_width {
             return Some(self.get_range_text_when_fitable(full_message, curr_index));
         }
         // Over the bar but in head
@@ -100,12 +94,13 @@ impl TextBarOutfit {
             .get(0..curr_index)
             .map(|lengths| lengths.iter().sum::<usize>() + self_cursor_len)
             .unwrap_or(self_cursor_len);
-        if start_to_curr_index_length <= self.bar_length as usize {
+        if start_to_curr_index_length <= max_width {
             return self.get_range_text_when_not_fitable_in_head(
                 full_message,
                 curr_index,
                 start_to_curr_index_length,
                 &all_char_len,
+                max_width,
             );
         }
         // Over the bar and curr out of bar already
@@ -115,6 +110,7 @@ impl TextBarOutfit {
                 curr_index,
                 &all_char_len,
                 self_cursor_len,
+                max_width,
             )
             .unwrap_or("UWU".to_string()),
         )
@@ -125,6 +121,7 @@ impl TextBarOutfit {
         curr_index: usize,
         all_char_len: &[usize],
         self_cursor_len: usize,
+        max_width: usize,
     ) -> Option<String> {
         let mut end_idx = curr_index - 1;
         let mut next_idx = curr_index - 2;
@@ -134,7 +131,7 @@ impl TextBarOutfit {
         else {
             return None;
         };
-        while next_idx != 0 && curr_len < (self.bar_length as usize) {
+        while next_idx != 0 && curr_len < (max_width as usize) {
             if let Some(next_len) = all_char_len.get(next_idx) {
                 curr_len += next_len;
                 end_idx = next_idx;
@@ -156,17 +153,18 @@ impl TextBarOutfit {
         curr_index: usize,
         start_to_curr_index_length: usize,
         all_char_len: &[usize],
+        max_width: usize,
     ) -> Option<String> {
         let mut end_idx = curr_index;
         let mut curr_length = start_to_curr_index_length;
         loop {
-            if curr_length as u16 >= self.bar_length {
+            if curr_length >= max_width {
                 break;
             }
             let next_char_length = all_char_len.get(end_idx);
             if next_char_length.is_some_and(|&length| {
                 curr_length += length;
-                curr_length <= (self.bar_length as usize)
+                curr_length <= (max_width)
             }) {
                 end_idx += 1;
             } else {
@@ -232,7 +230,10 @@ fn get_input_text_bar_base(
                 if let KeyCode::Char(k) = key.code {
                     full_message.insert(curr_index, k);
                     match input_mode {
-                        SingleInput => return OkEnter(full_message.iter().collect()),
+                        SingleInput => {
+                            println!("\x1b[?25h");
+                            return OkEnter(full_message.iter().collect());
+                        }
                         ContinuousInput => {
                             curr_index += 1;
                             continue;
@@ -280,8 +281,12 @@ pub fn get_one_input_text_bar(
 }
 
 pub fn get_key() -> Option<event::KeyEvent> {
-    let _rg = RawGuard::new();
-    let _ = enable_raw_mode();
+    let _rg = if terminal::is_raw_mode_enabled().unwrap_or(false) {
+        None
+    } else {
+        let _ = enable_raw_mode();
+        Some(RawGuard::new())
+    };
     let Ok(Event::Key(input)) = event::read() else {
         return None;
     };
@@ -294,8 +299,9 @@ pub fn get_input(hint: &str) -> Option<String> {
     stdin()
         .read_line(&mut s)
         .expect("\x1b[31mErr: Something get wrong when try to get the input\x1b[0m");
-    if s.trim().is_empty() {
+    let s_trimed = s.trim();
+    if s_trimed.is_empty() {
         return None;
     }
-    Some(s)
+    Some(s_trimed.to_string())
 }

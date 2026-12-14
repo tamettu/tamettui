@@ -100,25 +100,24 @@ impl MenuOutfit {
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
         full_text.push_str(&format!("{}{}", top, middle));
-        for (i, o) in options.iter().enumerate() {
+        options.iter().enumerate().for_each(|(idx,choice)| {
             let _ = write!(
                 full_text,
                 "\x1b[{c}m│ \x1b[0m\x1b[{t}m\x1b[{h}m{}\x1b[0m\x1b[{c}m │\x1b[0m{next_line}{middle}",
                 self.add_padding_to_text(
-                    &format!("{}{}", if curr_index == i { "❥" } else { "" }, o),
+                    &format!("{}{}", if curr_index == idx { "❥" } else { "" }, choice),
                     width_for_highlight,
                     " "
                 ),
                 c = self.case_color,
-                h = if curr_index == i {
+                h = if curr_index == idx {
                     self.highlight_color
                 } else {
                     self.text_case_color
                 },
                 t = self.text_color,
             );
-            continue;
-        }
+        });
         //------ ------------ ------- ------------ ------------ ------------ ----------
         if self.max_choices_per_page as usize > options.len() {
             for _ in (options.len())..self.max_choices_per_page as usize {
@@ -143,13 +142,8 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Enter
     }
     let mut curr_index = 0;
     let mut curr_page = 0;
-    if options.is_empty() {
-        panic!(
-            "\x1b[31mCan't handle empty list\nplease input a array that have cell inside.\x1b[0m"
-        );
-    }
     let pages: Vec<&[&str]> = options
-        .chunks(menu_outfit.max_choices_per_page as usize)
+        .chunks((menu_outfit.max_choices_per_page as usize).max(1))
         .collect();
     let total_page = pages.len() - 1;
     //------ ------------ ------- ------------ ------------ ------------ ----------
