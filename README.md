@@ -6,11 +6,14 @@ provides some simple tools for TUI apps.
 
 # Fns 
 ## get_input
-  - `get_input`: gets user input like Python's `input()`  
+  - `get_input`: gets user input like Python's `input()`
+   
   - `get_input_text_bar`: gets user input within a fixed-width bar
   that allows easy text editing (and looks fancier)
+  
   - `get_ome_input_text_bar`: same as above fn but will return once get a char
 for something like ime idk you think how to use it yourselves.
+
   - `get_key`: captures a user key press
 ## menu
   - `menu`:
@@ -20,12 +23,16 @@ for something like ime idk you think how to use it yourselves.
   - `get_multiple_input`: takes a list of questions,
   shows all questions automatically, and supports typing or
   multiple-choice options to let users input more conveniently.
+
   - `get_multiple_input_picture`: same as the above one, except you can
   show an image on the screen. Don't ask what it is for, IDK!
+
   - `inputs!`: a macro that provides an easier API to call both
     `get_multiple_input` && `get_multiple_input_picture`
+
   - `QuestionDetail::clean_curr_input`: remove curr_input when maybe you want to ues same
 question but dont need to old ans. very useful ga, try it try it. also send me star pls.
+
   - `call_when_special`: a fn inside `QuestionDetail::new_menu_with_special` that can config my user and run it when it match the specific option.
  like gender if selected other user can config `call_when_special` to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
 ## box_case_outfit
@@ -33,13 +40,17 @@ question but dont need to old ans. very useful ga, try it try it. also send me s
     * provide a box case for both MenuOutfit and TextBarOutfit
     * and provide many different theme that user can choice one that click all of their `boxes`
 ## color
-  - `Color`: a enum that provide 5 options[
-        * Ansi(u8) for all ansi default color
-        * Front256(u8) for all color in range 255
-        * Background256(u8) same as above one but it is at background
-        * FrontRgb(u8,u8,u8) for all color in rgb you get it right.
-        * Backgroundrgb(u8,u8,u8) no need explain la, same ah same ah but backgruond
-    ]
+  - `Color`: a enum that provide 5 options
+      * Ansi(u8) for all ansi default color
+      
+      * Front256(u8) for all color in range 255
+      
+      * Background256(u8) same as above one but it is at background
+      
+      * FrontRgb(u8,u8,u8) for all color in rgb you get it right.
+      
+      * BackgroundRgb(u8,u8,u8) no need explain la, same ah same ah but backgruond
+    
 # Features
 1. All UI elements are configurable and can be repositioned in the terminal.
 2. This crate only uses `crossterm` and `unicode_width`.
@@ -127,14 +138,19 @@ if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
 }
 ```
 
-
 > - Click [Here](examples/demo.rs) for more examples.
-> - Run `cargo run --example demo` to try all features interactively!
+
+# Try it yourselves!
+  - Run `git clone https://github.com/tamettu/tamettui.git && cd tamettui && cargo run --example demo` to try all features interactively!
+  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit!
+
 # Showcase (get_multiple_input)(picture version)
 ## Text Bar (default):
-![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_text_bar.png?raw=true)
-## Menu (default)
-![Menu](https://github.com/tamettu/tamettui/blob/main/show_menu.png?raw=true)
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_text_bar.png?raw=true)
+## Menu (not default)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.png?raw=true)
 ## Video
-![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_bar.gif?raw=true)
-![Menu](https://github.com/tamettu/tamettui/blob/main/show_menu.gif?raw=true)
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_bar.gif?raw=true)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.gif?raw=true)
+## Demo Video (v0.5.0)
+![demo](https://github.com/tamettu/tamettui/blob/main/show_things/show_demo.gif?raw=true)

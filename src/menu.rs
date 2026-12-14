@@ -507,4 +507,18 @@ impl MenuOutfit<'static> {
             cursor: "🦋",
         }
     }
+    pub fn holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::thick(),
+            case_color: Color::FrontRgb(111, 20, 30),
+            highlight_color: Color::Ansi(7),
+            text_color: Color::FrontRgb(100, 255, 219),
+            text_case_color: Color::BackgroundRgb(6, 7, 8),
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: ">",
+        }
+    }
 }
