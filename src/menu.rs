@@ -313,7 +313,7 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn Cyberpsychosis_theme_holy_cyber_punk_2077_again() -> Self {
+    pub fn cyberpsychosis_theme_holy_cyber_punk_2077_again() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
