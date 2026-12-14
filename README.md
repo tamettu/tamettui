@@ -142,7 +142,8 @@ if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
 
 # Try it yourselves!
   - Run `git clone https://github.com/tamettu/tamettui.git && cd tamettui && cargo run --example demo` to try all features interactively!
-  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit!
+    
+  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit! (test_menu is wrote by AI if have bug find AI dont find me)
 
 # Showcase (get_multiple_input)(picture version)
 ## Text Bar (default):
