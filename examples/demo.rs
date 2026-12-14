@@ -2,7 +2,7 @@ use crossterm::{cursor::position, event::KeyCode};
 use tamettui::{
     MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
     get_input::{EnterResult::OkEnter, get_input},
-    get_input_text_bar, get_key, get_multiple_input, get_multiple_input_picture, menu,
+    get_input_text_bar, get_key, get_multiple_input, get_multiple_input_picture, inputs, menu,
 };
 use unicode_width::UnicodeWidthStr;
 fn main() {
@@ -126,10 +126,7 @@ fn main() {
         "keep it empty or enter the correct phone number",
     );
     let staff_personal_data = if basic_text_outfit.bar_color != 45 {
-        get_multiple_input(
-            &mut vec![&mut id, name, gender, email, emergency_contact_phone_number],
-            KeyCode::Esc,
-        )
+        inputs!(KeyCode::Esc, id, name, gender)
     } else {
         get_multiple_input_picture(
             &pic,

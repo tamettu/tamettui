@@ -8,6 +8,20 @@ use std::collections::VecDeque;
 use std::fmt::{self, Write as _};
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
+
+#[macro_export]
+macro_rules! inputs {
+    ($picture:expr, $quit_key:expr; $($item:ident),+$(,)?) =>{{
+        let mut items = [$(&mut $item),+];
+        $crate::get_multiple_input::get_multiple_input_picture($picture, $quit_key, &mut items)
+
+    }};
+    ($quit_key:expr; $($item:ident),+$(,)?) => {{
+        let mut items = [$(&mut $item),+];
+        $crate::get_multiple_input::get_multiple_input($quit_key, &mut items)
+    }};
+}
+
 pub struct Picture<'a> {
     png_base64: &'a str,
     h: u16,
