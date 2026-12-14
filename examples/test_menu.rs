@@ -2,9 +2,10 @@ use crossterm::event::KeyCode;
 use std::fs::OpenOptions;
 use std::io::Write;
 use tamettui::{
-    BoxCaseOutfit,
+    BoxCaseOutfit, Color,
     EnterResult::{OkEnter, Quit},
-    MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar, get_multiple_input, menu,
+    MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar, get_key, get_multiple_input,
+    menu,
 };
 
 enum PreviewAction {
@@ -15,7 +16,7 @@ enum PreviewAction {
 
 fn main() {
     let text_outfit = TextBarOutfit {
-        bar_length: 12,
+        bar_length: 14,
         bar_case: Some(BoxCaseOutfit::default()),
         ..TextBarOutfit::default()
     };
@@ -34,37 +35,37 @@ fn main() {
         ],
     );
     let mut case_color = QuestionDetail::new_typing(
-        "Case Color (ANSI u8, e.g. 33, 39) > ",
+        "Case Color (39 or r,g,b) > ",
         &text_outfit,
-        |s| s.trim().parse::<u8>().is_ok(),
-        "Must be a valid u8 number (0-255)!",
+        is_valid_color,
+        "Enter u16 (e.g. 39) or r,g,b (e.g. 255,182,193)!",
     );
     let mut highlight_color = QuestionDetail::new_typing(
-        "Highlight Color (ANSI u8, e.g. 7, 45) > ",
+        "Highlight Color (7 or r,g,b) > ",
         &text_outfit,
-        |s| s.trim().parse::<u8>().is_ok(),
-        "Must be a valid u8 number (0-255)!",
+        is_valid_color,
+        "Enter u16 (e.g. 7) or r,g,b (e.g. 255,105,180)!",
     );
     let mut text_color = QuestionDetail::new_typing(
-        "Text Color (ANSI u8, e.g. 30, 39) > ",
+        "Text Color (39 or r,g,b) > ",
         &text_outfit,
-        |s| s.trim().parse::<u8>().is_ok(),
-        "Must be a valid u8 number (0-255)!",
+        is_valid_color,
+        "Enter u16 (e.g. 39) or r,g,b (e.g. 255,255,255)!",
     );
     let mut text_case_color = QuestionDetail::new_typing(
-        "Option Bg Color (ANSI u8, e.g. 46, 49) > ",
+        "Option Bg Color (49 or r,g,b) > ",
         &text_outfit,
-        |s| s.trim().parse::<u8>().is_ok(),
-        "Must be a valid u8 number (0-255)!",
+        is_valid_color,
+        "Enter u16 (e.g. 49) or r,g,b (e.g. 40,42,54)!",
     );
     let mut max_choices = QuestionDetail::new_typing(
-        "Max Choices Per Page (u16, e.g. 6) > ",
+        "Max Choices Per Page (u16) > ",
         &text_outfit,
         |s| s.trim().parse::<u16>().is_ok_and(|n| n > 0),
         "Must be a number > 0!",
     );
     let mut min_width = QuestionDetail::new_typing(
-        "Min Width (u16, e.g. 12) > ",
+        "Min Width (u16) > ",
         &text_outfit,
         |s| s.trim().parse::<u16>().is_ok(),
         "Must be a valid u16 number!",
@@ -106,6 +107,47 @@ fn main() {
     print!("\x1b[2J\x1b[1;1H");
 }
 
+fn is_valid_color(input: &str) -> bool {
+    let s = input.trim();
+    if s.parse::<u16>().is_ok() {
+        return true;
+    }
+    let parts: Vec<&str> = s.split(',').collect();
+    parts.len() == 3 && parts.iter().all(|p| p.trim().parse::<u8>().is_ok())
+}
+
+fn parse_color(input: &str, is_bg: bool, fallback: u16) -> Color {
+    let s = input.trim();
+    if let Ok(code) = s.parse::<u16>() {
+        return Color::Ansi(code);
+    }
+    let parts: Vec<&str> = s.split(',').collect();
+    if parts.len() == 3 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            parts[0].trim().parse::<u8>(),
+            parts[1].trim().parse::<u8>(),
+            parts[2].trim().parse::<u8>(),
+        ) {
+            return if is_bg {
+                Color::BackGroundRgb(r, g, b)
+            } else {
+                Color::FrontRgb(r, g, b)
+            };
+        }
+    }
+    Color::Ansi(fallback)
+}
+
+fn format_color_code(color: Color) -> String {
+    match color {
+        Color::Ansi(c) => format!("Color::Ansi({c})"),
+        Color::Front256(c) => format!("Color::Front256({c})"),
+        Color::BackGround256(c) => format!("Color::BackGround256({c})"),
+        Color::FrontRgb(r, g, b) => format!("Color::FrontRgb({r}, {g}, {b})"),
+        Color::BackGroundRgb(r, g, b) => format!("Color::BackGroundRgb({r}, {g}, {b})"),
+    }
+}
+
 fn ask_theme_config(questions: &mut [&mut QuestionDetail]) -> Option<MenuOutfit<'static>> {
     if let Quit = get_multiple_input(KeyCode::Esc, questions) {
         return None;
@@ -125,10 +167,10 @@ fn ask_theme_config(questions: &mut [&mut QuestionDetail]) -> Option<MenuOutfit<
     Some(MenuOutfit {
         title: "Preview Your Theme!",
         box_case: chosen_box,
-        case_color: questions[1].to_string().trim().parse().unwrap_or(39),
-        highlight_color: questions[2].to_string().trim().parse().unwrap_or(7),
-        text_color: questions[3].to_string().trim().parse().unwrap_or(39),
-        text_case_color: questions[4].to_string().trim().parse().unwrap_or(49),
+        case_color: parse_color(&questions[1].to_string(), false, 39),
+        highlight_color: parse_color(&questions[2].to_string(), true, 7),
+        text_color: parse_color(&questions[3].to_string(), false, 39),
+        text_case_color: parse_color(&questions[4].to_string(), true, 49),
         max_choices_per_page: questions[5].to_string().trim().parse().unwrap_or(6),
         min_width: questions[6].to_string().trim().parse().unwrap_or(12),
         quit_key: KeyCode::Esc,
@@ -199,10 +241,10 @@ fn save_theme_flow(outfit: &MenuOutfit) {
                             quit_key: KeyCode::Esc,\n            \
                             cursor: {:?},\n        \
                         }}\n    }}\n",
-                    outfit.case_color,
-                    outfit.highlight_color,
-                    outfit.text_color,
-                    outfit.text_case_color,
+                    format_color_code(outfit.case_color),
+                    format_color_code(outfit.highlight_color),
+                    format_color_code(outfit.text_color),
+                    format_color_code(outfit.text_case_color),
                     outfit.max_choices_per_page,
                     outfit.min_width,
                     outfit.cursor
@@ -219,8 +261,9 @@ fn save_theme_flow(outfit: &MenuOutfit) {
                 print!(
                     "\x1b[2J\x1b[2;2H\x1b[32mSaved! Check `saved_themes.rs` and copy-paste into your code.\x1b[0m\r\n"
                 );
-                print!("\x1b[4;2HPress Enter to create another theme...");
-                let _ = get_input_text_bar(&TextBarOutfit::default(), 4, 42, None);
+                print!("\x1b[4;2HPress any key to create another theme...");
+                let _ = std::io::stdout().flush();
+                let _ = get_key();
                 return;
             }
         }

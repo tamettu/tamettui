@@ -223,27 +223,28 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Enter
 
 // menu outfit
 impl MenuOutfit<'static> {
-    pub fn the_one_you_see_in_demo() -> Self {
+    pub fn buffed_the_one_you_see_in_demo() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(33),
-            highlight_color: Color::Ansi(45),
-            text_color: Color::Ansi(30),
-            text_case_color: Color::Ansi(46),
+            case_color: Color::FrontRgb(255, 209, 102),
+            highlight_color: Color::BackGroundRgb(255, 117, 143),
+            text_color: Color::FrontRgb(20, 25, 35),
+            text_case_color: Color::BackGroundRgb(114, 239, 221),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
             cursor: "❥",
         }
     }
+
     pub fn hacker_green_blind_your_eyes() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(32),
-            highlight_color: Color::Ansi(42),
-            text_color: Color::Ansi(1),
+            case_color: Color::FrontRgb(0, 255, 65),
+            highlight_color: Color::Ansi(7),
+            text_color: Color::FrontRgb(180, 255, 190),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -252,18 +253,18 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn idk_kinda_like_badman() -> Self {
+    pub fn idk_kinda_like_batman() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::thick(),
-            case_color: Color::Ansi(35),
-            highlight_color: Color::Ansi(45),
-            text_color: Color::Ansi(33),
+            case_color: Color::FrontRgb(138, 43, 226),
+            highlight_color: Color::BackGroundRgb(75, 0, 130),
+            text_color: Color::FrontRgb(255, 215, 0),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
-            cursor: "\u{f0241}",
+            cursor: "᯼ ",
         }
     }
 
@@ -271,14 +272,14 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::apple_theme_no_glass(),
-            case_color: Color::Ansi(36),
-            highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(39),
+            case_color: Color::FrontRgb(100, 210, 255),
+            highlight_color: Color::BackGroundRgb(59, 130, 246),
+            text_color: Color::FrontRgb(245, 247, 250),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
-            cursor: "࢈",
+            cursor: "›",
         }
     }
 
@@ -286,9 +287,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::all_right(),
-            case_color: Color::Ansi(33),
-            highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(33),
+            case_color: Color::FrontRgb(255, 179, 0),
+            highlight_color: Color::BackGroundRgb(46, 125, 50),
+            text_color: Color::FrontRgb(255, 224, 130),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -301,9 +302,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(96),
-            highlight_color: Color::Ansi(45),
-            text_color: Color::Ansi(97),
+            case_color: Color::FrontRgb(0, 245, 255),
+            highlight_color: Color::BackGroundRgb(255, 0, 127),
+            text_color: Color::FrontRgb(245, 250, 255),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -312,13 +313,13 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn fluorescent_magenta_cyber_city_theme_i_guess() -> Self {
+    pub fn Cyberpsychosis_theme_holy_cyber_punk_2077_again() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(95),
+            case_color: Color::FrontRgb(255, 42, 109),
             highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(95),
+            text_color: Color::FrontRgb(255, 105, 180),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -327,29 +328,14 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn exactly_cyber_pubk_2077_theme_holy_cow() -> Self {
-        MenuOutfit {
-            title: "",
-            box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(96),
-            highlight_color: Color::Ansi(45),
-            text_color: Color::Ansi(97),
-            text_case_color: Color::Ansi(49),
-            max_choices_per_page: 6,
-            min_width: 12,
-            quit_key: KeyCode::Esc,
-            cursor: ">",
-        }
-    }
-
-    pub fn holy_sweet_but_kinda_light_idk_hurt_my_eyes() -> Self {
+    pub fn holy_sweet_and_cute_but_kinda_light_idk_hurt_my_eyes() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(95),
-            highlight_color: Color::Ansi(105),
-            text_color: Color::Ansi(97),
-            text_case_color: Color::Ansi(45),
+            case_color: Color::FrontRgb(255, 143, 171),
+            highlight_color: Color::BackGroundRgb(255, 77, 171),
+            text_color: Color::Ansi(1),
+            text_case_color: Color::BackGroundRgb(255, 179, 198),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
@@ -361,14 +347,14 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(96),
-            highlight_color: Color::Ansi(106),
-            text_color: Color::Ansi(30),
-            text_case_color: Color::Ansi(46),
+            case_color: Color::FrontRgb(100, 223, 223),
+            highlight_color: Color::BackGroundRgb(128, 255, 219),
+            text_color: Color::FrontRgb(25, 35, 35),
+            text_case_color: Color::BackGroundRgb(72, 191, 227),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
-            cursor: "✿",
+            cursor: "✿ ",
         }
     }
 
@@ -376,9 +362,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(96),
+            case_color: Color::FrontRgb(114, 239, 221),
             highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(96),
+            text_color: Color::FrontRgb(128, 255, 219),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -387,14 +373,14 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn blue_femboy_theme() -> Self {
+    pub fn blue_femboy_theme_yeah() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(44),
-            highlight_color: Color::Ansi(106),
-            text_color: Color::Ansi(35),
-            text_case_color: Color::Ansi(107),
+            case_color: Color::FrontRgb(255, 158, 197),
+            highlight_color: Color::BackGroundRgb(137, 207, 240),
+            text_color: Color::FrontRgb(60, 30, 50),
+            text_case_color: Color::BackGroundRgb(255, 209, 220),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
@@ -406,14 +392,14 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(95),
-            highlight_color: Color::Ansi(46),
-            text_color: Color::Ansi(97),
+            case_color: Color::FrontRgb(255, 143, 171),
+            highlight_color: Color::BackGroundRgb(230, 75, 70),
+            text_color: Color::FrontRgb(255, 214, 102),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
-            cursor: "Π🍓",
+            cursor: "🥧🍓",
         }
     }
 
@@ -421,9 +407,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::double_lines(),
-            case_color: Color::Ansi(93),
-            highlight_color: Color::Ansi(44),
-            text_color: Color::Ansi(96),
+            case_color: Color::FrontRgb(255, 214, 10),
+            highlight_color: Color::BackGroundRgb(29, 53, 87),
+            text_color: Color::FrontRgb(144, 224, 239),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -436,9 +422,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::default(),
-            case_color: Color::Ansi(34),
-            highlight_color: Color::Ansi(44),
-            text_color: Color::Ansi(97),
+            case_color: Color::FrontRgb(72, 149, 239),
+            highlight_color: Color::BackGroundRgb(30, 96, 145),
+            text_color: Color::FrontRgb(241, 250, 238),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -447,13 +433,13 @@ impl MenuOutfit<'static> {
         }
     }
 
-    pub fn forest_theme_save_eyes_ah() -> Self {
+    pub fn forse_theme_save_eyes_ah() -> Self {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::all_right(),
-            case_color: Color::Ansi(32),
-            highlight_color: Color::Ansi(92),
-            text_color: Color::Ansi(97),
+            case_color: Color::FrontRgb(82, 183, 136),
+            highlight_color: Color::BackGroundRgb(45, 106, 79),
+            text_color: Color::FrontRgb(216, 243, 220),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -466,9 +452,9 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::thick(),
-            case_color: Color::Ansi(97),
+            case_color: Color::FrontRgb(255, 255, 255),
             highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(97),
+            text_color: Color::FrontRgb(255, 255, 255),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
@@ -481,14 +467,44 @@ impl MenuOutfit<'static> {
         MenuOutfit {
             title: "",
             box_case: BoxCaseOutfit::classic(),
-            case_color: Color::Ansi(33),
+            case_color: Color::FrontRgb(212, 163, 115),
             highlight_color: Color::Ansi(7),
-            text_color: Color::Ansi(39),
+            text_color: Color::FrontRgb(250, 237, 205),
             text_case_color: Color::Ansi(49),
             max_choices_per_page: 6,
             min_width: 12,
             quit_key: KeyCode::Esc,
             cursor: ">",
+        }
+    }
+
+    pub fn tick_tock_tick_tock_romeo_is_on_the_clock_theme() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: Color::FrontRgb(212, 175, 55),
+            highlight_color: Color::BackGroundRgb(27, 38, 59),
+            text_color: Color::FrontRgb(245, 235, 220),
+            text_case_color: Color::Ansi(49),
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "🗡 ",
+        }
+    }
+
+    pub fn sophia_butterfly_theme_holy_beautiful_character_ah() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: Color::FrontRgb(72, 202, 228),
+            highlight_color: Color::Ansi(47),
+            text_color: Color::FrontRgb(102, 140, 148),
+            text_case_color: Color::Ansi(49),
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "🦋",
         }
     }
 }
