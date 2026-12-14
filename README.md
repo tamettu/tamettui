@@ -26,7 +26,7 @@ provides some simple tools for TUI apps.
 3. IDK, fast.
 
 # Code example
-## get input:
+## 1. Input like using python:
 ```rust
 use tamettui::get_input;
 
@@ -34,7 +34,17 @@ let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
 println!("Hello, {name}!");
 ```
 
-## menu:
+## 2. Easy to edit text bar for user:
+```rust
+use tamettui::{EnterResult, TextBarOutfit, get_input_text_bar};
+
+let outfit = TextBarOutfit::default();
+if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 1, 1, None) {
+    println!("Age: {age}");
+}
+```
+
+## 3. For fixed question don't want user typo:
 ```rust
 use tamettui::{EnterResult, MenuOutfit, menu};
 
@@ -49,30 +59,39 @@ if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
 }
 ```
 
-## Get Multiple Ans
+## 4. Get multiple answers:
 ```rust
 use crossterm::event::KeyCode;
-use tamettui::{EnterResult, QuestionDetail, TextBarOutfit, get_multiple_input};
+use tamettui::{EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, inputs};
 
-let outfit = TextBarOutfit::default();
+let text_outfit = TextBarOutfit::default();
+let menu_outfit = MenuOutfit::default();
 
-let id = QuestionDetail::new_typing(
+let mut id = QuestionDetail::new_typing(
     "Staff ID > ",
-    &outfit,
+    &text_outfit,
 
     |id| !id.is_empty() && id.parse::<i16>().is_ok(),
     "ID Can't be Empty and Must be Digits!",
 );
-let name = QuestionDetail::new_typing(
+
+let mut name = QuestionDetail::new_typing(
     "Staff Name > ",
-    &outfit,
+    &text_outfit,
 
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
     "Name Can't be Empty!",
 );
 
-if let EnterResult::OkEnter(answers) = get_multiple_input(&mut vec![id, name], KeyCode::Esc) {
-    println!("Submitted: {}", answers.join(", "));
+let mut gender = QuestionDetail::new_menu(
+    "Gender > ",
+    &menu_outfit,
+    &["Male", "Female", "Other", "N/A"],
+);
+
+// Use `inputs!(&pic, KeyCode::Esc; id, name, gender)` if you want to display an image alongside the form
+if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
+    println!("Submitted: {id}, {name}, {gender}");
 }
 ```
 

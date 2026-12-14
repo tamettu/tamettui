@@ -11,9 +11,9 @@ use unicode_width::UnicodeWidthStr;
 
 #[macro_export]
 macro_rules! inputs {
-    ($picture:expr, $quit_key:expr; $($item:ident),+$(,)?) =>{{
+    ($quit_key:expr, $picture:expr; $($item:ident),+$(,)?) =>{{
         let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input::get_multiple_input_picture($picture, $quit_key, &mut items)
+        $crate::get_multiple_input::get_multiple_input_picture($quit_key, $picture, &mut items)
 
     }};
     ($quit_key:expr; $($item:ident),+$(,)?) => {{
