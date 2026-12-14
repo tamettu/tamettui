@@ -5,6 +5,7 @@ pub mod get_multiple_input;
 pub mod menu;
 
 pub use box_case::BoxCaseOutfit;
+pub use color::Color;
 pub use get_input::{
     EnterResult, TextBarOutfit, get_input, get_input_text_bar, get_key, get_one_input_text_bar,
 };
