@@ -262,15 +262,15 @@ fn get_multiple_input_base<F: Fn()>(
     }
 }
 pub fn get_multiple_input(
-    all_questions: &mut [&mut QuestionDetail],
     quit_key: KeyCode,
+    all_questions: &mut [&mut QuestionDetail],
 ) -> EnterResult<()> {
     get_multiple_input_base(|| (), all_questions, quit_key)
 }
 pub fn get_multiple_input_picture(
+    quit_key: KeyCode,
     picture: &Picture,
     all_questions: &mut [&mut QuestionDetail],
-    quit_key: KeyCode,
 ) -> EnterResult<()> {
     get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
