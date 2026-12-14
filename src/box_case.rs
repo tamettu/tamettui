@@ -1,3 +1,4 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BoxCaseOutfit<'a> {
     pub box_vec: &'a str,
     pub box_hor: &'a str,

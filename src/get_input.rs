@@ -1,5 +1,6 @@
 use crate::{
     box_case::BoxCaseOutfit,
+    color::Color::{self, Ansi},
     get_input::{
         EnterResult::OkEnter,
         InputMode::{ContinuousInput, SingleInput},
@@ -17,7 +18,7 @@ pub enum EnterResult<T> {
     Quit,
     InvalidEnter,
 }
-
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RawGuard;
 impl RawGuard {
     pub fn new() -> Self {
@@ -33,37 +34,38 @@ enum InputMode {
     SingleInput,
     ContinuousInput,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextBarOutfit<'a> {
     pub cursor: char,
-    pub text_color: u16,
-    pub bar_color: u16,
+    pub text_color: Color,
+    pub bar_color: Color,
     pub bar_length: u16,
     pub quit_key: KeyCode,
     pub bar_case: Option<BoxCaseOutfit<'a>>,
-    pub bar_case_color: u16,
+    pub bar_case_color: Color,
 }
 impl Default for TextBarOutfit<'_> {
     fn default() -> Self {
         TextBarOutfit {
             cursor: '|',
-            text_color: 0,
-            bar_color: 100,
+            text_color: Ansi(0),
+            bar_color: Ansi(100),
             bar_length: 30,
             quit_key: KeyCode::Esc,
             bar_case: None,
-            bar_case_color: 39,
+            bar_case_color: Ansi(39),
         }
     }
 }
 impl<'a> TextBarOutfit<'a> {
     pub fn new(
         cursor: char,
-        text_color: u16,
-        bar_color: u16,
+        text_color: Color,
+        bar_color: Color,
         bar_length: u16,
         quit_key: KeyCode,
         bar_case: Option<BoxCaseOutfit<'a>>,
-        bar_case_color: u16,
+        bar_case_color: Color,
     ) -> Self {
         TextBarOutfit {
             cursor,

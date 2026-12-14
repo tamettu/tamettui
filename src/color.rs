@@ -1,3 +1,4 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Color {
     Ansi(u16),
     Front256(u8),
@@ -10,7 +11,7 @@ impl std::fmt::Display for Color {
         match self {
             Self::Ansi(color) => write!(f, "{color}"),
             Self::Front256(color256) => write!(f, "38;5;{color256}"),
-            Self::BackGround256(color256) => write!(f, "48;5{color256}"),
+            Self::BackGround256(color256) => write!(f, "48;5;{color256}"),
             Self::FrontRgb(r, g, b) => write!(f, "38;2;{r};{g};{b}"),
             Self::BackGroundRgb(r, g, b) => write!(f, "48;2;{r};{g};{b}"),
         }

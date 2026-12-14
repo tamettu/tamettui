@@ -21,7 +21,7 @@ macro_rules! inputs {
         $crate::get_multiple_input::get_multiple_input($quit_key, &mut items)
     }};
 }
-
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Picture<'a> {
     png_base64: &'a str,
     h: u16,
@@ -66,17 +66,20 @@ impl<'a> Picture<'a> {
         println!("{full_message}");
     }
 }
+#[derive(Debug, Clone, Copy)]
 struct MultipleChoiceDetail<'a> {
     menu_outfit: &'a MenuOutfit<'a>,
     choices: &'a [&'a str],
     special_option: Option<&'a str>,
     call_when_special: Option<fn(h: u16, c: u16) -> EnterResult<String>>,
 }
+#[derive(Debug, Clone, Copy)]
 struct TypingDetail<'a> {
     textbar_outfit: &'a TextBarOutfit<'a>,
     require: fn(&str) -> bool,
     wrong_input_show_this: &'a str,
 }
+#[derive(Debug, Clone, Copy)]
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
@@ -107,6 +110,7 @@ impl<'a> EnterRequire<'a> {
         })
     }
 }
+#[derive(Debug, Clone)]
 pub struct QuestionDetail<'a> {
     enter_require: EnterRequire<'a>,
     pub hint: &'a str,
