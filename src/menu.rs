@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
 pub struct MenuOutfit<'a> {
-    pub title: String,
+    pub title: &'a str,
     pub box_case: BoxCaseOutfit<'a>,
     pub case_color: u8,
     pub highlight_color: u8,
@@ -21,7 +21,7 @@ pub struct MenuOutfit<'a> {
 impl Default for MenuOutfit<'_> {
     fn default() -> Self {
         Self {
-            title: "".to_string(),
+            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: 39,
             highlight_color: 7,
@@ -36,7 +36,7 @@ impl Default for MenuOutfit<'_> {
 }
 impl<'a> MenuOutfit<'a> {
     pub fn new(
-        title: String,
+        title: &'a str,
         box_case: BoxCaseOutfit<'a>,
         case_color: u8,
         highlight_color: u8,
@@ -82,8 +82,8 @@ impl<'a> MenuOutfit<'a> {
         total_page: usize,
         width: usize,
     ) {
-        let width_for_highlight = width + 1;
-        let width_add_gap = width + 3;
+        let width_for_highlight = width + self.cursor.width();
+        let width_add_gap = width + self.cursor.width() + 2;
         let mut full_text = String::with_capacity(1500);
         //------ ------------ ------- ------------ ------------ ------------ ----------
         let next_line = format!("\r\n\x1b[{c}C");
@@ -216,5 +216,277 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Enter
             _ => continue,
         };
         //------ ------------ ------- ------------ ------------ ------------ ----------
+    }
+}
+
+// menu outfit
+impl MenuOutfit<'static> {
+    pub fn the_one_you_see_in_demo() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 33,
+            highlight_color: 45,
+            text_color: 30,
+            text_case_color: 46,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "❥",
+        }
+    }
+    pub fn hacker_green_blind_your_eyes() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 32,
+            highlight_color: 42,
+            text_color: 1,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: ">",
+        }
+    }
+
+    pub fn idk_kinda_like_badman() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::thick(),
+            case_color: 35,
+            highlight_color: 45,
+            text_color: 33,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "\u{f0241}",
+        }
+    }
+
+    pub fn simple_macos_or_web_theme() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::apple_theme_no_glass(),
+            case_color: 36,
+            highlight_color: 7,
+            text_color: 39,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "࢈",
+        }
+    }
+
+    pub fn jurassic_park_ga_ga_ga() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::all_right(),
+            case_color: 33,
+            highlight_color: 7,
+            text_color: 33,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "⏵",
+        }
+    }
+
+    pub fn night_city_theme_holy_cyber_punk() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 96,
+            highlight_color: 45,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "\u{f06d5}",
+        }
+    }
+
+    pub fn fluorescent_magenta_cyber_city_theme_i_guess() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 95,
+            highlight_color: 7,
+            text_color: 95,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "☣",
+        }
+    }
+
+    pub fn exactly_cyber_pubk_2077_theme_holy_cow() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 96,
+            highlight_color: 45,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: ">",
+        }
+    }
+
+    pub fn holy_sweet_but_kinda_light_idk_hurt_my_eyes() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 95,
+            highlight_color: 105,
+            text_color: 97,
+            text_case_color: 45,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "♡",
+        }
+    }
+
+    pub fn mint_theme_very_good_ah_i_think() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 96,
+            highlight_color: 106,
+            text_color: 30,
+            text_case_color: 46,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "✿",
+        }
+    }
+
+    pub fn mint_but_darker_i_like_it() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 96,
+            highlight_color: 7,
+            text_color: 96,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "✿",
+        }
+    }
+
+    pub fn blue_femboy_theme() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 44,
+            highlight_color: 106,
+            text_color: 35,
+            text_case_color: 107,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "🎀",
+        }
+    }
+
+    pub fn witchspring_r_theme_idk() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 95,
+            highlight_color: 46,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "Π🍓",
+        }
+    }
+
+    pub fn arcane_magic_theme_wow() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::double_lines(),
+            case_color: 93,
+            highlight_color: 44,
+            text_color: 96,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "✨",
+        }
+    }
+
+    pub fn ocean_simple_theme() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::default(),
+            case_color: 34,
+            highlight_color: 44,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "▶",
+        }
+    }
+
+    pub fn forest_theme_save_eyes_ah() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::all_right(),
+            case_color: 32,
+            highlight_color: 92,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "•",
+        }
+    }
+
+    pub fn high_contrast_theme_most_user_friendly_ho_ho_ho() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::thick(),
+            case_color: 97,
+            highlight_color: 7,
+            text_color: 97,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: "➤",
+        }
+    }
+
+    pub fn old_ahh_theme_orz() -> Self {
+        MenuOutfit {
+            title: "",
+            box_case: BoxCaseOutfit::classic(),
+            case_color: 33,
+            highlight_color: 7,
+            text_color: 39,
+            text_case_color: 49,
+            max_choices_per_page: 6,
+            min_width: 12,
+            quit_key: KeyCode::Esc,
+            cursor: ">",
+        }
     }
 }

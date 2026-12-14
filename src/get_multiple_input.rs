@@ -1,6 +1,6 @@
 use crate::get_input::EnterResult::{InvalidEnter, OkEnter, Quit};
 use crate::get_input::{EnterResult, RawGuard, TextBarOutfit, get_input_text_bar, get_key};
-use crate::get_multiple_input::EnterRequire::Typing;
+use crate::get_multiple_input::EnterRequire::{MultipleChoice, Typing};
 use crate::menu::{MenuOutfit, menu};
 use crossterm::event::KeyCode;
 use crossterm::terminal;
@@ -161,9 +161,11 @@ impl<'a> QuestionDetail<'a> {
         }
     }
 
+    pub fn clean_curr_input(&mut self) {
+        self.curr_input.clear();
+    }
     fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
         let result = get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input));
-
         if let OkEnter(r) = &result {
             if (typing_detial.require)(&r) {
                 return OkEnter(r.to_string());
@@ -209,11 +211,16 @@ fn get_multiple_input_base<F: Fn()>(
 ) -> EnterResult<()> {
     let _rg = RawGuard::new();
     let max_idx = all_questions.len();
-    let mut is_all_pass = vec![false; max_idx];
+    let mut is_all_pass = all_questions
+        .iter()
+        .map(|question| match &question.enter_require {
+            Typing(typ_detial) => (typ_detial.require)(&question.curr_input),
+            MultipleChoice(_) => !question.curr_input.is_empty(),
+        })
+        .collect::<Vec<bool>>();
     let mut curr_idx = 0;
     let mut err_messagesc = "";
-    let err_h = (max_idx + 1) * 2 + 2;
-    let finish_h = err_h - 2;
+    let finish_h = (max_idx + 1) * 2;
     loop {
         let _ = terminal::enable_raw_mode();
         let mut full_text_of_hints = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[?7l".to_string();
@@ -232,11 +239,14 @@ fn get_multiple_input_base<F: Fn()>(
                 ))
             });
         full_text_of_hints.push_str(&format!(
-            "\x1b[{};1H\x1b[{}mFinish\x1b[0m\
-            \x1b[{};1H\x1b[K\x1b[1G\x1b[5m{err_messagesc}\x1b[0m",
+            "\x1b[{};1H\x1b[{}mFinish\x1b[0m
+            \x1b[90m\x1b[2m
+            \r[a / d]:left/right [w/s]:up/down
+            \r[Enter]:select     [{}]:quit\x1b[0m
+            \r\x1b[K\x1b[1G\x1b[5m{err_messagesc}\x1b[0m",
             finish_h,
             if curr_idx == max_idx { 1 } else { 90 },
-            err_h
+            quit_key,
         ));
         print!("{full_text_of_hints}");
         show_img();
@@ -255,8 +265,8 @@ fn get_multiple_input_base<F: Fn()>(
                         continue;
                     }
                     let ans = all_questions[curr_idx].get_input(
-                        curr_idx as u16 * 2 + 1,
-                        all_questions[curr_idx].hint.width() as u16 + 3,
+                        (curr_idx + 1) as u16 * 2,
+                        all_questions[curr_idx].hint.width() as u16 + 2,
                     );
                     match ans {
                         OkEnter(_) => {

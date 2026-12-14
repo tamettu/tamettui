@@ -1,3 +1,5 @@
+mod test_menu;
+
 use crossterm::{cursor::position, event::KeyCode};
 use tamettui::{
     MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
@@ -43,7 +45,7 @@ fn main() {
     // avoid user typo
     println!("\x1b[?1049h\x1b[?25l\x1b[2J");
     let bar_color_menu_outfit = MenuOutfit {
-        title: "Choose your favorite color! (pink have special effect)".to_string(),
+        title: "Choose your favorite color! (pink have special effect)",
         ..MenuOutfit::default()
     };
     let text_bar_colors = vec!["pink", "white", "black", "blue"];

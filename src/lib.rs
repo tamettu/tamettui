@@ -1,4 +1,5 @@
 pub mod box_case;
+pub mod color;
 pub mod get_input;
 pub mod get_multiple_input;
 pub mod menu;
