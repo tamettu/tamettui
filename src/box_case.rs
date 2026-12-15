@@ -25,6 +25,14 @@ impl<'a> BoxCaseOutfit<'a> {
             box_bottom_right,
         }
     }
+    chain_creator! {
+        box_vec: &'a str,
+        box_hor: &'a str,
+        box_top_left: &'a str,
+        box_top_right: &'a str,
+        box_bottom_left: &'a str,
+        box_bottom_right: &'a str,
+    }
 }
 // bar theme
 impl Default for BoxCaseOutfit<'_> {

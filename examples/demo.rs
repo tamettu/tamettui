@@ -1,12 +1,9 @@
 mod test_menu;
-use std::io::{Write, stdout};
-
 use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputs_resize, inputspic, inputspic_resize,
-    menu,
+    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_resize, menu,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -84,74 +81,71 @@ fn main() {
             .unwrap_or(Color::Ansi(40)),
         ..TextBarOutfit::default()
     };
-    let mut id = QuestionDetail::new_typing(
-        "Please enter staff id > ",
-        &basic_text_outfit,
-        |id| id.len() == 3 && id.parse::<i16>().is_ok(),
-        "ID must be digits and cant over 3 char, e.g. 001",
-    );
-    let mut name = QuestionDetail::new_typing(
-        "Please enter staff name > ",
-        &basic_text_outfit,
-        |n| !n.is_empty() && n.parse::<f32>().is_err(),
-        "Name can't be empty and can't be number",
-    );
+    let mut id = QuestionDetail::new_typing("Please enter staff id > ", &basic_text_outfit)
+        .with_require(
+            |id| id.len() == 3 && id.parse::<i16>().is_ok(),
+            "ID must be digits and cant over 3 char, e.g. 001",
+        );
+    let mut name = QuestionDetail::new_typing("Please enter staff name > ", &basic_text_outfit)
+        .with_require(
+            |n| !n.is_empty() && n.parse::<f32>().is_err(),
+            "Name can't be empty and can't be number",
+        );
 
     let binding = MenuOutfit::witchspring_r_theme_idk();
-    let mut gender = QuestionDetail::new_menu_with_special(
+    let mut gender = QuestionDetail::new_menu(
         "Please Choice your gender (try 'Other'!) ",
         &binding,
         &["Male", "Female", "Other", "N/A"],
-        "Other",
-        |h, c| {
-            let custom_bar = TextBarOutfit {
-                bar_length: 14,
-                bar_case: Some(BoxCaseOutfit::double_lines()),
-                ..TextBarOutfit::default()
-            };
-            get_input_text_bar(&custom_bar, h, c, None)
-        },
-    );
+    )
+    .with_special("Other", |h, c| {
+        let custom_bar = TextBarOutfit {
+            bar_length: 14,
+            bar_case: Some(BoxCaseOutfit::double_lines()),
+            ..TextBarOutfit::default()
+        };
+        get_input_text_bar(&custom_bar, h, c, None)
+    });
 
-    let mut email = QuestionDetail::new_typing(
-        "Please Enter email > ",
-        &basic_text_outfit,
-        |yee| {
-            if yee.len() < 5 {
-                return false;
-            }
-            let e_chars = yee.chars().collect::<Vec<char>>();
-            let mut ea_idx = 0;
-            let mut dot_idx = 0;
-            for e_idx in 0..e_chars.len() {
-                let curr_e = e_chars[e_idx];
-                if curr_e == '@' {
-                    if ea_idx != 0 {
-                        return false;
-                    }
-                    ea_idx = e_idx;
-                } else if curr_e == '.' {
-                    if dot_idx != 0 {
-                        return false;
-                    }
-                    dot_idx = e_idx;
-                } else if !curr_e.is_alphabetic() && curr_e != '_' {
+    let mut email = QuestionDetail::new_typing("Please Enter email > ", &basic_text_outfit)
+        .with_require(
+            |yee| {
+                if yee.len() < 5 {
                     return false;
                 }
-            }
-            ea_idx != 0
-                && dot_idx < yee.len().saturating_sub(1)
-                && ea_idx < dot_idx.saturating_sub(1)
-        },
-        "Invalid email format!",
-    );
+                let e_chars = yee.chars().collect::<Vec<char>>();
+                let mut ea_idx = 0;
+                let mut dot_idx = 0;
+                for e_idx in 0..e_chars.len() {
+                    let curr_e = e_chars[e_idx];
+                    if curr_e == '@' {
+                        if ea_idx != 0 {
+                            return false;
+                        }
+                        ea_idx = e_idx;
+                    } else if curr_e == '.' {
+                        if dot_idx != 0 {
+                            return false;
+                        }
+                        dot_idx = e_idx;
+                    } else if !curr_e.is_alphabetic() && curr_e != '_' {
+                        return false;
+                    }
+                }
+                ea_idx != 0
+                    && dot_idx < yee.len().saturating_sub(1)
+                    && ea_idx < dot_idx.saturating_sub(1)
+            },
+            "Invalid email format!",
+        );
     let mut emergency_contact_phone_number = QuestionDetail::new_typing(
         "Emergency contact phone number (not country front code, eg +44) > ",
         &basic_text_outfit,
+    )
+    .with_require(
         |s| s.is_empty() || s.parse::<u32>().is_ok(),
         "keep it empty or enter the correct phone number",
     );
-
     let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
         inputs!(
@@ -191,11 +185,23 @@ fn main() {
         bar_case: Some(BoxCaseOutfit::default()),
         ..TextBarOutfit::default()
     };
-    id.clean_curr_input();
-    name.clean_curr_input();
-    gender.clean_curr_input();
-    email.clean_curr_input();
-    emergency_contact_phone_number.clean_curr_input();
+    id = id.with_empty_input().textbar_outfit(&text_bar_outfit);
+    name = name.with_empty_input().textbar_outfit(&text_bar_outfit);
+    gender = gender
+        .with_empty_input()
+        .menu_outfit(&menu_outfit)
+        .with_special("Other", |h, c| {
+            let custom_bar = TextBarOutfit {
+                bar_length: 14,
+                bar_case: Some(BoxCaseOutfit::double_lines()),
+                ..TextBarOutfit::default()
+            };
+            get_input_text_bar(&custom_bar, h, c, None)
+        });
+    email = email.with_empty_input().textbar_outfit(&text_bar_outfit);
+    emergency_contact_phone_number = emergency_contact_phone_number
+        .with_empty_input()
+        .textbar_outfit(&text_bar_outfit);
     inputspic_resize!(
         KeyCode::Esc,
         &pic,

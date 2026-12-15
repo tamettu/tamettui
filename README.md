@@ -1,5 +1,5 @@
-![Crates.io](https://crates.io/crates/tamettui/) 
-![GitHub](https://github.com/tamettu/tamettui)
+[Crates.io](https://crates.io/crates/tamettui/) 
+[GitHub](https://github.com/tamettu/tamettui)
 # Intro
 This is a lightweight crate that
 provides some simple tools for TUI apps.
@@ -15,10 +15,19 @@ provides some simple tools for TUI apps.
 for something like ime idk you think how to use it yourselves.
 
   - `get_key`: captures a user key press
+
+  - `TextBarOutfit`:
+    * the clothes for `get_input_text_bar` and `get_one_input_text_bar`
+    * suport chain method like `let a_bar = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default().vec("┃")))`
 ## menu
   - `menu`:
     * shows a fancy menu that limits user input
     * provide over 20 menu theme for you guys to use. no thanks no thanks.
+
+  - `MenuOutfit`:
+    * the clothes for menu
+    * all values can use chain to config like
+    `menu = MenuOutfit::holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme().title("Please Select Your Gender");`
 ## get_multiple_input
   - `get_multiple_input`: takes a list of questions,
   shows all questions automatically, and supports typing or
@@ -38,10 +47,13 @@ for something like ime idk you think how to use it yourselves.
   - `inputs_resize`,`inputspic_resize`: same as above la, you know ga la.
     but this time is call `get_multiple_fixed_size` and its picture version.
     
-  - `QuestionDetail::clean_curr_input`: remove curr_input when maybe you want to ues same
+  - `QuestionDetail::clear_curr_input`:
+    * remove curr_input when maybe you want to ues same
+    * suppoet chain method like `id = id.with_empty_input().hint("Please Enter your ID");``
+    * or `let gender = QuestionDetail::new_menu(bababa).with_special(bababa, bababa);``
 question but dont need to old ans. very useful ga, try it try it. also send me star pls.
 
-  - `call_when_special`: a fn inside `QuestionDetail::new_menu_with_special` that can config my user and run it when it match the specific option.
+  - `call_when_special`: a fn inside `QuestionDetail::new_menu(...).with_special(...)` that can config my user and run it when it match the specific option.
  like gender if selected other user can config `call_when_special` to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
 ## box_case_outfit
   - `BoxCaseOutfit`:
@@ -62,7 +74,8 @@ question but dont need to old ans. very useful ga, try it try it. also send me s
 # Features
 1. All UI elements are configurable and can be repositioned in the terminal.
 2. This crate only uses `crossterm` and `unicode_width`.
-3. IDK, fast.
+3. Supports fluent method chaining (builder-style) for `MenuOutfit`, `TextBarOutfit`, `BoxCaseOutfit`, and `QuestionDetail`.
+4. IDK, fast, maybe not fast, but should be light idk.
 
 # Code example
 ## 1. Input like using python:
@@ -77,10 +90,7 @@ println!("Hello, {name}!");
 ```rust
 use tamettui::{BoxCaseOutfit, EnterResult, TextBarOutfit, get_input_text_bar};
 
-let outfit = TextBarOutfit {
-    bar_case: Some(BoxCaseOutfit::default()),
-    ..TextBarOutfit::default()
-};
+let outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
 
 if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 2, 2, None) {
     println!("Age: {age}");
@@ -91,10 +101,8 @@ if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 2, 2, None) {
 ```rust
 use tamettui::{EnterResult, MenuOutfit, menu};
 
-let outfit = MenuOutfit {
-    title: "Pick a theme color:",
-    ..MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah()
-};
+let outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah()
+    .title("Pick a theme color:");
 
 let colors = vec!["pink", "white", "black", "blue"];
 if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
@@ -110,38 +118,32 @@ use tamettui::{
     inputs,
 };
 
-let text_outfit = TextBarOutfit {
-    bar_case: Some(BoxCaseOutfit::default()),
-    ..TextBarOutfit::default()
-};
+let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
 let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
-let mut id = QuestionDetail::new_typing(
-    "Staff ID > ",
-    &text_outfit,
+let mut id = QuestionDetail::new_typing("Staff ID > ", &text_outfit).with_require(
+
     |id| !id.is_empty() && id.parse::<i16>().is_ok(),
     "ID Can't be Empty and Must be Digits!",
 );
 
-let mut name = QuestionDetail::new_typing(
-    "Staff Name > ",
-    &text_outfit,
+let mut name = QuestionDetail::new_typing("Staff Name > ", &text_outfit).with_require(
+
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
     "Name Can't be Empty!",
 );
-let mut gender = QuestionDetail::new_menu_with_special(
+
+let mut gender = QuestionDetail::new_menu(
     "Gender > ",
     &menu_outfit,
     &["Male", "Female", "Other", "N/A"],
-    "Other",
-    |h, c| {
-        let custom_bar = TextBarOutfit {
-            bar_case: Some(BoxCaseOutfit::double_lines()),
-            ..TextBarOutfit::default()
-        };
-        get_input_text_bar(&custom_bar, h, c, None)
-    },
-);
+)
+.with_special("Other", |h, c| {
+    let custom_bar = TextBarOutfit::default()
+        .bar_length(14)
+        .bar_case(Some(BoxCaseOutfit::double_lines()));
+    get_input_text_bar(&custom_bar, h, c, None)
+});
 
 // Use `inputs!(KeyCode::Esc, &pic; id, name, gender)` if you want to display an image alongside the form
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {

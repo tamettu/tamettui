@@ -34,48 +34,37 @@ fn main() {
             "Apple No Glass",
         ],
     );
-    let mut case_color = QuestionDetail::new_typing(
-        "Case Color (39 or r,g,b) > ",
-        &text_outfit,
-        is_valid_color,
-        "Enter u16 (e.g. 39) or r,g,b (e.g. 255,182,193)!",
-    );
-    let mut highlight_color = QuestionDetail::new_typing(
-        "Highlight Color (7 or r,g,b) > ",
-        &text_outfit,
-        is_valid_color,
-        "Enter u16 (e.g. 7) or r,g,b (e.g. 255,105,180)!",
-    );
-    let mut text_color = QuestionDetail::new_typing(
-        "Text Color (39 or r,g,b) > ",
-        &text_outfit,
-        is_valid_color,
-        "Enter u16 (e.g. 39) or r,g,b (e.g. 255,255,255)!",
-    );
-    let mut text_case_color = QuestionDetail::new_typing(
-        "Option Bg Color (49 or r,g,b) > ",
-        &text_outfit,
-        is_valid_color,
-        "Enter u16 (e.g. 49) or r,g,b (e.g. 40,42,54)!",
-    );
-    let mut max_choices = QuestionDetail::new_typing(
-        "Max Choices Per Page (u16) > ",
-        &text_outfit,
-        |s| s.trim().parse::<u16>().is_ok_and(|n| n > 0),
-        "Must be a number > 0!",
-    );
-    let mut min_width = QuestionDetail::new_typing(
-        "Min Width (u16) > ",
-        &text_outfit,
-        |s| s.trim().parse::<u16>().is_ok(),
-        "Must be a valid u16 number!",
-    );
-    let mut cursor = QuestionDetail::new_typing(
-        "Cursor Icon (type anything!) > ",
-        &text_outfit,
-        |_| true,
-        "",
-    );
+    let mut case_color = QuestionDetail::new_typing("Case Color (39 or r,g,b) > ", &text_outfit)
+        .with_require(
+            is_valid_color,
+            "Enter u16 (e.g. 39) or r,g,b (e.g. 255,182,193)!",
+        );
+    let mut highlight_color =
+        QuestionDetail::new_typing("Highlight Color (7 or r,g,b) > ", &text_outfit).with_require(
+            is_valid_color,
+            "Enter u16 (e.g. 7) or r,g,b (e.g. 255,105,180)!",
+        );
+    let mut text_color = QuestionDetail::new_typing("Text Color (39 or r,g,b) > ", &text_outfit)
+        .with_require(
+            is_valid_color,
+            "Enter u16 (e.g. 39) or r,g,b (e.g. 255,255,255)!",
+        );
+    let mut text_case_color =
+        QuestionDetail::new_typing("Option Bg Color (49 or r,g,b) > ", &text_outfit).with_require(
+            is_valid_color,
+            "Enter u16 (e.g. 49) or r,g,b (e.g. 40,42,54)!",
+        );
+    let mut max_choices = QuestionDetail::new_typing("Max Choices Per Page (u16) > ", &text_outfit)
+        .with_require(
+            |s| s.trim().parse::<u16>().is_ok_and(|n| n > 0),
+            "Must be a number > 0!",
+        );
+    let mut min_width = QuestionDetail::new_typing("Min Width (u16) > ", &text_outfit)
+        .with_require(
+            |s| s.trim().parse::<u16>().is_ok(),
+            "Must be a valid u16 number!",
+        );
+    let mut cursor = QuestionDetail::new_typing("Cursor Icon (type anything!) > ", &text_outfit);
 
     let mut all_questions = [
         &mut box_style,
@@ -96,11 +85,11 @@ fn main() {
         match preview_and_decide(&custom_outfit) {
             PreviewAction::Save => {
                 save_theme_flow(&custom_outfit);
-                all_questions.iter_mut().for_each(|q| q.clean_curr_input());
+                all_questions.iter_mut().for_each(|q| q.clear_curr_input());
             }
             PreviewAction::EditCurrent => continue,
             PreviewAction::Discard => {
-                all_questions.iter_mut().for_each(|q| q.clean_curr_input());
+                all_questions.iter_mut().for_each(|q| q.clear_curr_input());
             }
         }
     }
@@ -164,18 +153,19 @@ fn ask_theme_config(questions: &mut [&mut QuestionDetail]) -> Option<MenuOutfit<
 
     let chosen_cursor: &'static str = Box::leak(questions[7].to_string().into_boxed_str());
 
-    Some(MenuOutfit {
-        title: "Preview Your Theme!",
-        box_case: chosen_box,
-        case_color: parse_color(&questions[1].to_string(), false, 39),
-        highlight_color: parse_color(&questions[2].to_string(), true, 7),
-        text_color: parse_color(&questions[3].to_string(), false, 39),
-        text_case_color: parse_color(&questions[4].to_string(), true, 49),
-        max_choices_per_page: questions[5].to_string().trim().parse().unwrap_or(6),
-        min_width: questions[6].to_string().trim().parse().unwrap_or(12),
-        quit_key: KeyCode::Esc,
-        cursor: chosen_cursor,
-    })
+    Some(
+        MenuOutfit::default()
+            .title("Preview Your Theme!")
+            .box_case(chosen_box)
+            .case_color(parse_color(&questions[1].to_string(), false, 39))
+            .highlight_color(parse_color(&questions[2].to_string(), true, 7))
+            .text_color(parse_color(&questions[3].to_string(), false, 39))
+            .text_case_color(parse_color(&questions[4].to_string(), true, 49))
+            .max_choices_per_page(questions[5].to_string().trim().parse().unwrap_or(6))
+            .min_width(questions[6].to_string().trim().parse().unwrap_or(12))
+            .quit_key(KeyCode::Esc)
+            .cursor(chosen_cursor),
+    )
 }
 
 fn preview_and_decide(outfit: &MenuOutfit) -> PreviewAction {
@@ -209,11 +199,9 @@ fn save_theme_flow(outfit: &MenuOutfit) {
         }
 
         let confirm_title = format!("Do you sure you want to name this theme to [{}]?", fn_name);
-        let confirm_outfit = MenuOutfit {
-            title: &confirm_title,
-            max_choices_per_page: 2,
-            ..MenuOutfit::default()
-        };
+        let confirm_outfit = MenuOutfit::default()
+            .title(&confirm_title)
+            .max_choices_per_page(2);
 
         print!("\x1b[2J");
         if let OkEnter(ans) = menu(&confirm_outfit, &["Yes", "No"], 3, 2) {
@@ -229,18 +217,16 @@ fn save_theme_flow(outfit: &MenuOutfit) {
 
                 let generated_code = format!(
                     "    pub fn {fn_name}() -> Self {{\n        \
-                        MenuOutfit {{\n            \
-                            title: \"\",\n            \
-                            box_case: BoxCaseOutfit::{box_fn_name}(),\n            \
-                            case_color: {},\n            \
-                            highlight_color: {},\n            \
-                            text_color: {},\n            \
-                            text_case_color: {},\n            \
-                            max_choices_per_page: {},\n            \
-                            min_width: {},\n            \
-                            quit_key: KeyCode::Esc,\n            \
-                            cursor: {:?},\n        \
-                        }}\n    }}\n",
+                        MenuOutfit::default()\n            \
+                            .box_case(BoxCaseOutfit::{box_fn_name}())\n            \
+                            .case_color({})\n            \
+                            .highlight_color({})\n            \
+                            .text_color({})\n            \
+                            .text_case_color({})\n            \
+                            .max_choices_per_page({})\n            \
+                            .min_width({})\n            \
+                            .quit_key(KeyCode::Esc)\n            \
+                            .cursor({:?})\n    }}\n",
                     format_color_code(outfit.case_color),
                     format_color_code(outfit.highlight_color),
                     format_color_code(outfit.text_color),
@@ -268,11 +254,9 @@ fn save_theme_flow(outfit: &MenuOutfit) {
             }
         }
 
-        let retry_outfit = MenuOutfit {
-            title: "What next?",
-            max_choices_per_page: 2,
-            ..MenuOutfit::default()
-        };
+        let retry_outfit = MenuOutfit::default()
+            .title("What next?")
+            .max_choices_per_page(2);
         print!("\x1b[2J");
         match menu(
             &retry_outfit,

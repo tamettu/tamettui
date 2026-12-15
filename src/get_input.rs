@@ -77,6 +77,15 @@ impl<'a> TextBarOutfit<'a> {
             bar_case_color,
         }
     }
+    chain_creator! {
+        cursor: char,
+        text_color: Color,
+        bar_color: Color,
+        bar_length: u16,
+        quit_key: KeyCode,
+        bar_case: Option<BoxCaseOutfit<'a>>,
+        bar_case_color: Color,
+    }
     fn add_padding_to_text(&self, curr_text: Option<&str>) -> String {
         let max_width = self.bar_length.max(3) as usize;
         let Some(text) = curr_text else {

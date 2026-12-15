@@ -62,6 +62,18 @@ impl<'a> MenuOutfit<'a> {
             cursor,
         }
     }
+    chain_creator! {
+        title: &'a str,
+        box_case: BoxCaseOutfit<'a>,
+        case_color: Color,
+        highlight_color: Color,
+        text_color: Color,
+        text_case_color: Color,
+        max_choices_per_page: u16,
+        min_width: u16,
+        quit_key: KeyCode,
+        cursor: &'a str,
+    }
     fn add_padding_to_text(&self, text: &str, max_width: usize, pad_text: &str) -> String {
         let actual_len_of_the_text = text.width();
         let total_space = max_width.saturating_sub(actual_len_of_the_text);

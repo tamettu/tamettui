@@ -1,9 +1,19 @@
+macro_rules! chain_creator {
+    ($($value_name:ident: $type:ty),*$(,)?) => {
+        $(
+            pub fn $value_name(mut self, $value_name: $type) -> Self{
+            self.$value_name = $value_name;
+            self
+            }
+        )*
+    };
+}
+
 pub mod box_case;
 pub mod color;
 pub mod get_input;
 pub mod get_multiple_input;
 pub mod menu;
-
 pub use box_case::BoxCaseOutfit;
 pub use color::Color;
 pub use get_input::{

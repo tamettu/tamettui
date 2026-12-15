@@ -104,32 +104,6 @@ enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
 }
-impl<'a> EnterRequire<'a> {
-    fn new_typing(
-        textbar_outfit: &'a TextBarOutfit,
-        wrong_input_show_this: &'a str,
-        require: fn(&str) -> bool,
-    ) -> Self {
-        EnterRequire::Typing(TypingDetail {
-            textbar_outfit,
-            require,
-            wrong_input_show_this,
-        })
-    }
-    fn new_menu(
-        menu_outfit: &'a MenuOutfit,
-        choices: &'a [&'a str],
-        special_option: Option<&'a str>,
-        call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
-    ) -> Self {
-        EnterRequire::MultipleChoice(MultipleChoiceDetail {
-            menu_outfit,
-            choices,
-            special_option,
-            call_when_special,
-        })
-    }
-}
 #[derive(Debug, Clone)]
 pub struct QuestionDetail<'a> {
     enter_require: EnterRequire<'a>,
@@ -143,49 +117,15 @@ impl fmt::Display for QuestionDetail<'_> {
 }
 
 impl<'a> QuestionDetail<'a> {
-    pub fn new_typing(
-        hint: &'a str,
-        textbar_outfit: &'a TextBarOutfit,
-        require: fn(&str) -> bool,
-        wrong_input_show_this: &'a str,
-    ) -> Self {
-        let enter_require =
-            EnterRequire::new_typing(textbar_outfit, wrong_input_show_this, require);
-        QuestionDetail {
-            enter_require,
-            hint: Cow::Borrowed(hint),
-            curr_input: "".to_string(),
-        }
+    pub fn hint(mut self, hint: &'a str) -> Self {
+        self.hint = Cow::Borrowed(hint);
+        self
     }
-    pub fn new_menu(hint: &'a str, menu_outfit: &'a MenuOutfit, choices: &'a [&'a str]) -> Self {
-        let enter_require = EnterRequire::new_menu(menu_outfit, choices, None, None);
-        QuestionDetail {
-            enter_require,
-            hint: Cow::Borrowed(hint),
-            curr_input: "".to_string(),
-        }
+    pub fn with_empty_input(mut self) -> Self {
+        self.curr_input.clear();
+        self
     }
-    pub fn new_menu_with_special(
-        hint: &'a str,
-        menu_outfit: &'a MenuOutfit,
-        choices: &'a [&'a str],
-        special_option: &'a str,
-        call_when_special: fn(u16, u16) -> EnterResult<String>,
-    ) -> Self {
-        let enter_require = EnterRequire::MultipleChoice(MultipleChoiceDetail {
-            menu_outfit,
-            choices,
-            special_option: Some(special_option),
-            call_when_special: Some(call_when_special),
-        });
-        QuestionDetail {
-            enter_require,
-            hint: Cow::Borrowed(hint),
-            curr_input: "".to_string(),
-        }
-    }
-
-    pub fn clean_curr_input(&mut self) {
+    pub fn clear_curr_input(&mut self) {
         self.curr_input.clear();
     }
     fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
@@ -544,4 +484,96 @@ pub fn get_multiple_input_picture_fixed_size(
         c,
         menu_outfit,
     )
+}
+
+// Question Detial Create stuffs
+impl<'a> EnterRequire<'a> {
+    fn new_typing(
+        textbar_outfit: &'a TextBarOutfit,
+        wrong_input_show_this: &'a str,
+        require: fn(&str) -> bool,
+    ) -> Self {
+        EnterRequire::Typing(TypingDetail {
+            textbar_outfit,
+            require,
+            wrong_input_show_this,
+        })
+    }
+    fn new_menu(
+        menu_outfit: &'a MenuOutfit,
+        choices: &'a [&'a str],
+        special_option: Option<&'a str>,
+        call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
+    ) -> Self {
+        EnterRequire::MultipleChoice(MultipleChoiceDetail {
+            menu_outfit,
+            choices,
+            special_option,
+            call_when_special,
+        })
+    }
+}
+impl<'a> QuestionDetail<'a> {
+    pub fn textbar_outfit(mut self, textbar_outfit: &'a TextBarOutfit<'a>) -> Self {
+        if let Typing(typ) = &mut self.enter_require {
+            typ.textbar_outfit = textbar_outfit
+        }
+        self
+    }
+    pub fn with_require(
+        mut self,
+        require: fn(&str) -> bool,
+        wrong_input_show_this: &'a str,
+    ) -> Self {
+        if let Typing(typ) = &mut self.enter_require {
+            typ.require = require;
+            typ.wrong_input_show_this = wrong_input_show_this;
+        }
+        self
+    }
+    pub fn new_typing(hint: &'a str, textbar_outfit: &'a TextBarOutfit<'a>) -> Self {
+        let enter_require = EnterRequire::new_typing(textbar_outfit, "", |_| true);
+        QuestionDetail {
+            enter_require,
+            hint: Cow::Borrowed(hint),
+            curr_input: String::new(),
+        }
+    }
+}
+impl<'a> QuestionDetail<'a> {
+    pub fn menu_outfit(mut self, menu_outfit: &'a MenuOutfit<'a>) -> Self {
+        if let MultipleChoice(mc) = &mut self.enter_require {
+            mc.menu_outfit = menu_outfit
+        }
+        self
+    }
+    pub fn choices(mut self, choices: &'a [&'a str]) -> Self {
+        if let MultipleChoice(mc) = &mut self.enter_require {
+            mc.choices = choices
+        }
+        self
+    }
+    pub fn with_special(
+        mut self,
+        special_option: &'a str,
+        call_when_special: fn(u16, u16) -> EnterResult<String>,
+    ) -> Self {
+        if let MultipleChoice(mc) = &mut self.enter_require {
+            mc.special_option = Some(special_option);
+            mc.call_when_special = Some(call_when_special);
+        }
+        self
+    }
+    pub fn new_menu(
+        hint: &'a str,
+        menu_outfit: &'a MenuOutfit<'a>,
+        choices: &'a [&'a str],
+    ) -> Self {
+        let enter_require = EnterRequire::new_menu(menu_outfit, choices, None, None);
+        QuestionDetail {
+            enter_require,
+            hint: Cow::Borrowed(hint),
+            curr_input: "".to_string(),
+        }
+    }
 }
