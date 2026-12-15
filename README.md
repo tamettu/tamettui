@@ -4,6 +4,23 @@
 This is a lightweight crate that
 provides some simple tools for TUI apps.
 
+# Features
+1. All UI elements are configurable and can be repositioned in the terminal.
+2. This crate only uses `crossterm` and `unicode_width`.
+3. Supports fluent method chaining (builder-style) for `MenuOutfit`, `TextBarOutfit`, `BoxCaseOutfit`, and `QuestionDetail`.
+4. IDK, fast, maybe not fast, but should be light idk.
+
+# Showcase (get_multiple_input)(picture version)
+## Text Bar (default):
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_text_bar.png?raw=true)
+## Menu (not default)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.png?raw=true)
+## Video
+![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_bar.gif?raw=true)
+![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.gif?raw=true)
+## Demo Video (v0.5.0)
+![demo](https://github.com/tamettu/tamettui/blob/main/show_things/show_demo.gif?raw=true)
+
 # Fns 
 ## get_input
   - `get_input`: gets user input like Python's `input()`
@@ -18,7 +35,7 @@ for something like ime idk you think how to use it yourselves.
 
   - `TextBarOutfit`:
     * the clothes for `get_input_text_bar` and `get_one_input_text_bar`
-    * suport chain method like `let a_bar = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default().vec("┃")))`
+    * support chain method like `let a_bar = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default().vec("┃")))`
 ## menu
   - `menu`:
     * shows a fancy menu that limits user input
@@ -71,12 +88,6 @@ question but dont need to old ans. very useful ga, try it try it. also send me s
       
       * BackgroundRgb(u8,u8,u8) no need explain la, same ah same ah but backgruond
     
-# Features
-1. All UI elements are configurable and can be repositioned in the terminal.
-2. This crate only uses `crossterm` and `unicode_width`.
-3. Supports fluent method chaining (builder-style) for `MenuOutfit`, `TextBarOutfit`, `BoxCaseOutfit`, and `QuestionDetail`.
-4. IDK, fast, maybe not fast, but should be light idk.
-
 # Code example
 ## 1. Input like using python:
 ```rust
@@ -149,7 +160,7 @@ let mut gender = QuestionDetail::new_menu(
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
-````
+``
 > - Click [Here](examples/demo.rs) for more examples.
 
 # Try it yourselves!
@@ -157,13 +168,3 @@ if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     
   - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit! (test_menu is wrote by AI if have bug find AI dont find me)
 
-# Showcase (get_multiple_input)(picture version)
-## Text Bar (default):
-![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_text_bar.png?raw=true)
-## Menu (not default)
-![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.png?raw=true)
-## Video
-![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_bar.gif?raw=true)
-![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.gif?raw=true)
-## Demo Video (v0.5.0)
-![demo](https://github.com/tamettu/tamettui/blob/main/show_things/show_demo.gif?raw=true)
