@@ -1,5 +1,5 @@
-[![Crates.io](https://shields.io)](https://crates.io/crates/tamettui/) 
-[![GitHub](https://shields.io)](https://github.com/tamettu/tamettui)
+![Crates.io](https://crates.io/crates/tamettui/) 
+![GitHub](https://github.com/tamettu/tamettui)
 # Intro
 This is a lightweight crate that
 provides some simple tools for TUI apps.
@@ -11,7 +11,7 @@ provides some simple tools for TUI apps.
   - `get_input_text_bar`: gets user input within a fixed-width bar
   that allows easy text editing (and looks fancier)
   
-  - `get_ome_input_text_bar`: same as above fn but will return once get a char
+  - `get_one_input_text_bar`: same as above fn but will return once get a char
 for something like ime idk you think how to use it yourselves.
 
   - `get_key`: captures a user key press
@@ -27,9 +27,17 @@ for something like ime idk you think how to use it yourselves.
   - `get_multiple_input_picture`: same as the above one, except you can
   show an image on the screen. Don't ask what it is for, IDK!
 
-  - `inputs!`: a macro that provides an easier API to call both
-    `get_multiple_input` && `get_multiple_input_picture`
+  - `get_multiple_input_fixed_size`(and its picture version):
+    * same as above but user can limit the max height and width.
+    * if over height, split the question to other page and use menu to choice page.
+    * if over width the question will auto add a \n and go to other line.
+  
+  - `inputs!`,`inputspic`,: a macro that provides an easier API to call both
+    `get_multiple_input` and `get_multiple_input_picture`
 
+  - `inputs_resize`,`inputspic_resize`: same as above la, you know ga la.
+    but this time is call `get_multiple_fixed_size` and its picture version.
+    
   - `QuestionDetail::clean_curr_input`: remove curr_input when maybe you want to ues same
 question but dont need to old ans. very useful ga, try it try it. also send me star pls.
 
@@ -94,7 +102,7 @@ if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
 }
 ```
 
-## 4. Get multiple answers (with nested follow-up when `"Other"` is chosen):
+## 4. Get multiple answers (with nested follow-up when "Other" is chosen):
 ```rust
 use crossterm::event::KeyCode;
 use tamettui::{
@@ -111,7 +119,6 @@ let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah
 let mut id = QuestionDetail::new_typing(
     "Staff ID > ",
     &text_outfit,
-
     |id| !id.is_empty() && id.parse::<i16>().is_ok(),
     "ID Can't be Empty and Must be Digits!",
 );
@@ -119,24 +126,29 @@ let mut id = QuestionDetail::new_typing(
 let mut name = QuestionDetail::new_typing(
     "Staff Name > ",
     &text_outfit,
-
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
     "Name Can't be Empty!",
 );
 
+// 核心修正：移除 Some 包装，並在閉包內宣告 TextBarOutfit 避免捕獲外部變數！
 let mut gender = QuestionDetail::new_menu_with_special(
     "Gender > ",
     &menu_outfit,
     &["Male", "Female", "Other", "N/A"],
-    Some("Other"),
-    Some(|h, c| get_input_text_bar(&text_outfit, h, c, None)),
+    "Other",
+    |h, c| {
+        let custom_bar = TextBarOutfit {
+            bar_case: Some(BoxCaseOutfit::double_lines()),
+            ..TextBarOutfit::default()
+        };
+        get_input_text_bar(&custom_bar, h, c, None)
+    },
 );
 
 // Use `inputs!(KeyCode::Esc, &pic; id, name, gender)` if you want to display an image alongside the form
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
-```
 
 > - Click [Here](examples/demo.rs) for more examples.
 

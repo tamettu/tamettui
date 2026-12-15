@@ -3,7 +3,7 @@ use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, menu,
+    get_input, get_input_text_bar, get_key, inputs, inputs_resize, inputspic, menu,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -99,15 +99,15 @@ fn main() {
         "Please Choice your gender (try 'Other'!) ",
         &binding,
         &["Male", "Female", "Other", "N/A"],
-        Some("Other"),
-        Some(|h, c| {
+        "Other",
+        |h, c| {
             let custom_bar = TextBarOutfit {
                 bar_length: 14,
                 bar_case: Some(BoxCaseOutfit::double_lines()),
                 ..TextBarOutfit::default()
             };
             get_input_text_bar(&custom_bar, h, c, None)
-        }),
+        },
     );
 
     let mut email = QuestionDetail::new_typing(
@@ -151,13 +151,23 @@ fn main() {
 
     let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
-        inputs!(KeyCode::Esc;
-            id, name, gender, email, emergency_contact_phone_number,
+        inputs!(
+            KeyCode::Esc,
+            id,
+            name,
+            gender,
+            email,
+            emergency_contact_phone_number,
         )
     } else {
-        inputs!(KeyCode::Esc,
-            &pic;
-            id, name, gender, email, emergency_contact_phone_number,
+        inputspic!(
+            KeyCode::Esc,
+            &pic,
+            id,
+            name,
+            gender,
+            email,
+            emergency_contact_phone_number,
         )
     };
     if let OkEnter(_) = staff_personal_data {
@@ -168,5 +178,30 @@ fn main() {
     } else {
         println!("User Quit!");
     }
-    println!("\x1b[?1049l");
+
+    // ask multiple question but in small screen (h = 9, c = 50)
+    let menu_outfit = MenuOutfit::buffed_the_one_you_see_in_demo();
+    let text_bar_outfit = TextBarOutfit {
+        text_color: Color::Ansi(7),
+        bar_color: Color::BackgroundRgb(220, 100, 31),
+        bar_length: 15,
+        bar_case: Some(BoxCaseOutfit::default()),
+        ..TextBarOutfit::default()
+    };
+    id.clean_curr_input();
+    name.clean_curr_input();
+    gender.clean_curr_input();
+    email.clean_curr_input();
+    emergency_contact_phone_number.clean_curr_input();
+    inputs_resize!(
+        KeyCode::Esc,
+        7,
+        50,
+        &menu_outfit,
+        id,
+        name,
+        gender,
+        email,
+        emergency_contact_phone_number
+    );
 }

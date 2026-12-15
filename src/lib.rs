@@ -10,6 +10,7 @@ pub use get_input::{
     EnterResult, TextBarOutfit, get_input, get_input_text_bar, get_key, get_one_input_text_bar,
 };
 pub use get_multiple_input::{
-    Picture, QuestionDetail, get_multiple_input, get_multiple_input_picture,
+    Picture, QuestionDetail, get_multiple_input, get_multiple_input_fixed_size,
+    get_multiple_input_picture, get_multiple_input_picture_fixed_size,
 };
 pub use menu::{MenuOutfit, menu};
