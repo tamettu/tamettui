@@ -1,4 +1,6 @@
 mod test_menu;
+use std::io::{Write, stdout};
+
 use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
