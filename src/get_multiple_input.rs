@@ -379,12 +379,18 @@ fn auto_split_hint(all_questions: &mut [&mut QuestionDetail], max_width: u16) {
                 }
                 // add 3 space because i want all lines are same place
                 // since get multiple input will add a "n. " while is exactly 3 space
-                text_buff.push_str(&format!("   {} \r\n", hint_words[start..idx].join(" ")));
+                text_buff.push_str(&format!(
+                    "   {} \r\n",
+                    hint_words[start..idx].join(" ").trim_end()
+                ));
                 start = idx;
                 curr_width = hint_words[idx].width();
             }
             if start < hint_words.len() {
-                text_buff.push_str(&format!("   {} ", &hint_words[start..].join(" ")));
+                text_buff.push_str(&format!(
+                    "   {} ",
+                    &hint_words[start..].join(" ").trim_end()
+                ));
             }
             // trim start here because first one if add 3 space + "n. " will turn to 6 so trim it
             question.hint = Cow::Owned(text_buff.trim_start().to_string());
