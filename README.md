@@ -129,8 +129,6 @@ let mut name = QuestionDetail::new_typing(
     |n| !n.is_empty() && n.parse::<f32>().is_err(),
     "Name Can't be Empty!",
 );
-
-// 核心修正：移除 Some 包装，並在閉包內宣告 TextBarOutfit 避免捕獲外部變數！
 let mut gender = QuestionDetail::new_menu_with_special(
     "Gender > ",
     &menu_outfit,
@@ -149,7 +147,7 @@ let mut gender = QuestionDetail::new_menu_with_special(
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
-
+````
 > - Click [Here](examples/demo.rs) for more examples.
 
 # Try it yourselves!
