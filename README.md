@@ -10,6 +10,12 @@ provides some simple tools for TUI apps.
 3. Supports fluent method chaining (builder-style) for `MenuOutfit`, `TextBarOutfit`, `BoxCaseOutfit`, and `QuestionDetail`.
 4. IDK, fast, maybe not fast, but should be light idk.
 
+# Try it yourselves!
+  - Run `git clone https://github.com/tamettu/tamettui.git && cd tamettui && cargo run --example demo` to try all features interactively!
+    
+  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit! (test_menu is wrote by AI if have bug find AI dont find me)
+
+
 # Showcase (get_multiple_input)(picture version)
 ## Text Bar (default):
 ![Text Bar](https://github.com/tamettu/tamettui/blob/main/show_things/show_text_bar.png?raw=true)
@@ -160,11 +166,5 @@ let mut gender = QuestionDetail::new_menu(
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
     println!("Submitted: {id}, {name}, {gender}");
 }
-``
+```
 > - Click [Here](examples/demo.rs) for more examples.
-
-# Try it yourselves!
-  - Run `git clone https://github.com/tamettu/tamettui.git && cd tamettui && cargo run --example demo` to try all features interactively!
-    
-  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit! (test_menu is wrote by AI if have bug find AI dont find me)
-
