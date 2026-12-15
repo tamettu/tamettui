@@ -218,7 +218,7 @@ impl<'a> TextBarOutfit<'a> {
 }
 fn get_input_text_bar_base(
     input_mode: InputMode,
-    text_outfit: &TextBarOutfit,
+    text_outfit: TextBarOutfit,
     bar_h: u16,
     bar_c: u16,
     curr_message: Option<&str>,
@@ -307,7 +307,7 @@ fn get_input_text_bar_base(
     }
 }
 pub fn get_input_text_bar(
-    text_outfit: &TextBarOutfit,
+    text_outfit: TextBarOutfit,
     h: u16,
     c: u16,
     curr_message: Option<&str>,
@@ -315,7 +315,7 @@ pub fn get_input_text_bar(
     get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
 }
 pub fn get_one_input_text_bar(
-    text_outfit: &TextBarOutfit,
+    text_outfit: TextBarOutfit,
     h: u16,
     c: u16,
     curr_message: Option<&str>,

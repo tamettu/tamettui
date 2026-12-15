@@ -24,7 +24,7 @@ fn main() {
     let hint = "How old are you? ";
     println!("{hint}");
     if let OkEnter(age) = get_input_text_bar(
-        &TextBarOutfit::default(),
+        TextBarOutfit::default(),
         (position().unwrap().1) as u16,
         hint.width() as u16,
         None,
@@ -45,10 +45,7 @@ fn main() {
 
     // avoid user typo (now with built-in theme showcase!)
     println!("\x1b[?1049h\x1b[?25l\x1b[2J");
-    let bar_color_menu_outfit = MenuOutfit {
-        title: "Choose your favorite color! (pink have special effect)",
-        ..MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah()
-    };
+    let bar_color_menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
     let text_bar_colors = vec!["pink", "white", "black", "blue"];
     let text_bar_colors_val = vec![
         Color::BackgroundRgb(255, 117, 143),
@@ -56,8 +53,14 @@ fn main() {
         Color::Ansi(0),
         Color::BackgroundRgb(72, 149, 239),
     ];
-    let bar_color = match menu(&bar_color_menu_outfit, &text_bar_colors, 10, 10) {
-        OkEnter(a) if a == text_bar_colors[0] => {
+    let bar_color = match menu(
+        bar_color_menu_outfit,
+        &text_bar_colors,
+        10,
+        10,
+        "Choose your favorite color! (pink have special effect)",
+    ) {
+        OkEnter(a) if a == 0 => {
             println!("Hello {name}, you read rust book");
             Some(a)
         }
@@ -71,43 +74,36 @@ fn main() {
         bar_length: 10,
         bar_case: Some(BoxCaseOutfit::default()),
         bar_color: bar_color
-            .as_ref()
-            .map(|c| {
-                text_bar_colors_val[text_bar_colors
-                    .iter()
-                    .position(|item| item == c)
-                    .unwrap_or(0)]
-            })
+            .map(|c| text_bar_colors_val[c])
             .unwrap_or(Color::Ansi(40)),
         ..TextBarOutfit::default()
     };
-    let mut id = QuestionDetail::new_typing("Please enter staff id > ", &basic_text_outfit)
+    let mut id = QuestionDetail::new_typing("Please enter staff id > ", basic_text_outfit)
         .with_require(
             |id| id.len() == 3 && id.parse::<i16>().is_ok(),
             "ID must be digits and cant over 3 char, e.g. 001",
         );
-    let mut name = QuestionDetail::new_typing("Please enter staff name > ", &basic_text_outfit)
+    let mut name = QuestionDetail::new_typing("Please enter staff name > ", basic_text_outfit)
         .with_require(
             |n| !n.is_empty() && n.parse::<f32>().is_err(),
             "Name can't be empty and can't be number",
         );
 
-    let binding = MenuOutfit::witchspring_r_theme_idk();
     let mut gender = QuestionDetail::new_menu(
         "Please Choice your gender (try 'Other'!) ",
-        &binding,
+        MenuOutfit::witchspring_r_theme_idk(),
         &["Male", "Female", "Other", "N/A"],
     )
-    .with_special("Other", |h, c| {
+    .with_special(2, |h, c| {
         let custom_bar = TextBarOutfit {
             bar_length: 14,
             bar_case: Some(BoxCaseOutfit::double_lines()),
             ..TextBarOutfit::default()
         };
-        get_input_text_bar(&custom_bar, h, c, None)
+        get_input_text_bar(custom_bar, h, c, None)
     });
 
-    let mut email = QuestionDetail::new_typing("Please Enter email > ", &basic_text_outfit)
+    let mut email = QuestionDetail::new_typing("Please Enter email > ", basic_text_outfit)
         .with_require(
             |yee| {
                 if yee.len() < 5 {
@@ -140,7 +136,7 @@ fn main() {
         );
     let mut emergency_contact_phone_number = QuestionDetail::new_typing(
         "Emergency contact phone number (not country front code, eg +44) > ",
-        &basic_text_outfit,
+        basic_text_outfit,
     )
     .with_require(
         |s| s.is_empty() || s.parse::<u32>().is_ok(),
@@ -176,7 +172,7 @@ fn main() {
         println!("User Quit!");
     }
 
-    // ask multiple question but in small screen (h = 9, c = 50)
+    // ask multiple question but in small screen (h = 7, c = 20)
     let menu_outfit = MenuOutfit::buffed_the_one_you_see_in_demo();
     let text_bar_outfit = TextBarOutfit {
         text_color: Color::Ansi(7),
@@ -185,29 +181,29 @@ fn main() {
         bar_case: Some(BoxCaseOutfit::default()),
         ..TextBarOutfit::default()
     };
-    id = id.with_empty_input().textbar_outfit(&text_bar_outfit);
-    name = name.with_empty_input().textbar_outfit(&text_bar_outfit);
+    id = id.with_empty_input().textbar_outfit(text_bar_outfit);
+    name = name.with_empty_input().textbar_outfit(text_bar_outfit);
     gender = gender
         .with_empty_input()
-        .menu_outfit(&menu_outfit)
-        .with_special("Other", |h, c| {
+        .menu_outfit(menu_outfit)
+        .with_special(2, |h, c| {
             let custom_bar = TextBarOutfit {
                 bar_length: 14,
                 bar_case: Some(BoxCaseOutfit::double_lines()),
                 ..TextBarOutfit::default()
             };
-            get_input_text_bar(&custom_bar, h, c, None)
+            get_input_text_bar(custom_bar, h, c, None)
         });
-    email = email.with_empty_input().textbar_outfit(&text_bar_outfit);
+    email = email.with_empty_input().textbar_outfit(text_bar_outfit);
     emergency_contact_phone_number = emergency_contact_phone_number
         .with_empty_input()
-        .textbar_outfit(&text_bar_outfit);
+        .textbar_outfit(text_bar_outfit);
     inputspic_resize!(
         KeyCode::Esc,
         &pic,
         7,
         20,
-        &menu_outfit,
+        menu_outfit,
         id,
         name,
         gender,

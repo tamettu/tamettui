@@ -9,7 +9,6 @@ use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MenuOutfit<'a> {
-    pub title: &'a str,
     pub box_case: BoxCaseOutfit<'a>,
     pub case_color: Color,
     pub highlight_color: Color,
@@ -23,7 +22,6 @@ pub struct MenuOutfit<'a> {
 impl Default for MenuOutfit<'_> {
     fn default() -> Self {
         Self {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Ansi(39),
             highlight_color: Ansi(7),
@@ -38,7 +36,6 @@ impl Default for MenuOutfit<'_> {
 }
 impl<'a> MenuOutfit<'a> {
     pub fn new(
-        title: &'a str,
         box_case: BoxCaseOutfit<'a>,
         case_color: Color,
         highlight_color: Color,
@@ -50,7 +47,6 @@ impl<'a> MenuOutfit<'a> {
         cursor: &'a str,
     ) -> Self {
         MenuOutfit {
-            title,
             case_color,
             box_case,
             highlight_color,
@@ -63,7 +59,6 @@ impl<'a> MenuOutfit<'a> {
         }
     }
     chain_creator! {
-        title: &'a str,
         box_case: BoxCaseOutfit<'a>,
         case_color: Color,
         highlight_color: Color,
@@ -95,6 +90,7 @@ impl<'a> MenuOutfit<'a> {
         curr_page: usize,
         total_page: usize,
         width: usize,
+        title: &str,
     ) {
         let width_for_highlight = width + self.cursor.width();
         let width_add_gap = width + self.cursor.width() + 2;
@@ -105,7 +101,7 @@ impl<'a> MenuOutfit<'a> {
             "\x1b[{h}H\x1b[{c}C{}{next_line}\
             \x1b[{}m{next_line}\
             {}{}{}\x1b[0m{next_line}",
-            self.title,
+            title,
             self.case_color,
             self.box_case.box_top_left,
             self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, self.box_case.box_hor),
@@ -162,7 +158,13 @@ impl<'a> MenuOutfit<'a> {
         let _ = stdout().flush();
     }
 }
-pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> EnterResult<String> {
+pub fn menu(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+) -> EnterResult<usize> {
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
     let mut width = options.iter().map(|o| o.width()).max().expect(
@@ -187,13 +189,20 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Enter
             curr_page,
             total_page,
             width,
+            title,
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
         match get_key() {
             Some(key) if key.kind != KeyEventKind::Release => match key.code {
                 a if a == menu_outfit.quit_key => return EnterResult::Quit,
                 KeyCode::Enter => {
-                    return OkEnter(pages[curr_page][curr_index].to_string());
+                    return OkEnter(
+                        pages[..curr_page]
+                            .iter()
+                            .map(|page| page.len())
+                            .sum::<usize>()
+                            + curr_index,
+                    );
                 }
                 k if k == KeyCode::Char('w') || k == KeyCode::Up => {
                     curr_index = if curr_index == 0 {
@@ -237,7 +246,6 @@ pub fn menu(menu_outfit: &MenuOutfit, options: &[&str], h: u16, c: u16) -> Enter
 impl MenuOutfit<'static> {
     pub fn buffed_the_one_you_see_in_demo() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 209, 102),
             highlight_color: Color::BackgroundRgb(255, 117, 143),
@@ -252,7 +260,6 @@ impl MenuOutfit<'static> {
 
     pub fn hacker_green_blind_your_eyes() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(0, 255, 65),
             highlight_color: Color::Ansi(7),
@@ -267,7 +274,6 @@ impl MenuOutfit<'static> {
 
     pub fn idk_kinda_like_batman() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(138, 43, 226),
             highlight_color: Color::BackgroundRgb(75, 0, 130),
@@ -282,7 +288,6 @@ impl MenuOutfit<'static> {
 
     pub fn simple_macos_or_web_theme() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::apple_theme_no_glass(),
             case_color: Color::FrontRgb(100, 210, 255),
             highlight_color: Color::BackgroundRgb(59, 130, 246),
@@ -297,7 +302,6 @@ impl MenuOutfit<'static> {
 
     pub fn jurassic_park_ga_ga_ga() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::all_right(),
             case_color: Color::FrontRgb(255, 179, 0),
             highlight_color: Color::BackgroundRgb(46, 125, 50),
@@ -312,7 +316,6 @@ impl MenuOutfit<'static> {
 
     pub fn night_city_theme_holy_cyber_punk() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(0, 245, 255),
             highlight_color: Color::BackgroundRgb(255, 0, 127),
@@ -327,7 +330,6 @@ impl MenuOutfit<'static> {
 
     pub fn cyberpsychosis_theme_holy_cyber_punk_2077_again() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 42, 109),
             highlight_color: Color::Ansi(7),
@@ -342,7 +344,6 @@ impl MenuOutfit<'static> {
 
     pub fn holy_sweet_and_cute_but_kinda_light_idk_hurt_my_eyes() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 143, 171),
             highlight_color: Color::BackgroundRgb(255, 77, 171),
@@ -357,7 +358,6 @@ impl MenuOutfit<'static> {
 
     pub fn mint_theme_very_good_ah_i_think() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(100, 223, 223),
             highlight_color: Color::BackgroundRgb(128, 255, 219),
@@ -372,7 +372,6 @@ impl MenuOutfit<'static> {
 
     pub fn mint_but_darker_i_like_it() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(114, 239, 221),
             highlight_color: Color::Ansi(7),
@@ -387,7 +386,6 @@ impl MenuOutfit<'static> {
 
     pub fn blue_femboy_theme_yeah() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 158, 197),
             highlight_color: Color::BackgroundRgb(137, 207, 240),
@@ -402,7 +400,6 @@ impl MenuOutfit<'static> {
 
     pub fn witchspring_r_theme_idk() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 143, 171),
             highlight_color: Color::BackgroundRgb(230, 75, 70),
@@ -417,7 +414,6 @@ impl MenuOutfit<'static> {
 
     pub fn arcane_magic_theme_wow() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 214, 10),
             highlight_color: Color::BackgroundRgb(29, 53, 87),
@@ -432,7 +428,6 @@ impl MenuOutfit<'static> {
 
     pub fn ocean_simple_theme() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(72, 149, 239),
             highlight_color: Color::BackgroundRgb(30, 96, 145),
@@ -447,7 +442,6 @@ impl MenuOutfit<'static> {
 
     pub fn forse_theme_save_eyes_ah() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::all_right(),
             case_color: Color::FrontRgb(82, 183, 136),
             highlight_color: Color::BackgroundRgb(45, 106, 79),
@@ -462,7 +456,6 @@ impl MenuOutfit<'static> {
 
     pub fn high_contrast_theme_most_user_friendly_ho_ho_ho() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(255, 255, 255),
             highlight_color: Color::Ansi(7),
@@ -477,7 +470,6 @@ impl MenuOutfit<'static> {
 
     pub fn old_ahh_theme_orz() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::classic(),
             case_color: Color::FrontRgb(212, 163, 115),
             highlight_color: Color::Ansi(7),
@@ -492,7 +484,6 @@ impl MenuOutfit<'static> {
 
     pub fn tick_tock_tick_tock_romeo_is_on_the_clock_theme() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(212, 175, 55),
             highlight_color: Color::BackgroundRgb(27, 38, 59),
@@ -507,7 +498,6 @@ impl MenuOutfit<'static> {
 
     pub fn sophia_butterfly_theme_holy_beautiful_character_ah() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(72, 202, 228),
             highlight_color: Color::Ansi(47),
@@ -521,7 +511,6 @@ impl MenuOutfit<'static> {
     }
     pub fn holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme() -> Self {
         MenuOutfit {
-            title: "",
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(111, 20, 30),
             highlight_color: Color::Ansi(7),

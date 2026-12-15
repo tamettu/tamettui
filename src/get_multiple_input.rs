@@ -88,14 +88,15 @@ impl<'a> Picture<'a> {
 }
 #[derive(Debug, Clone, Copy)]
 struct MultipleChoiceDetail<'a> {
-    menu_outfit: &'a MenuOutfit<'a>,
+    menu_title: &'a str,
+    menu_outfit: MenuOutfit<'a>,
     choices: &'a [&'a str],
-    special_option: Option<&'a str>,
+    special_option_idx: Option<usize>,
     call_when_special: Option<fn(h: u16, c: u16) -> EnterResult<String>>,
 }
 #[derive(Debug, Clone, Copy)]
 struct TypingDetail<'a> {
-    textbar_outfit: &'a TextBarOutfit<'a>,
+    textbar_outfit: TextBarOutfit<'a>,
     require: fn(&str) -> bool,
     wrong_input_show_this: &'a str,
 }
@@ -128,7 +129,7 @@ impl<'a> QuestionDetail<'a> {
     pub fn clear_curr_input(&mut self) {
         self.curr_input.clear();
     }
-    fn get_typing(&self, typing_detial: &TypingDetail, h: u16, c: u16) -> EnterResult<String> {
+    fn get_typing(&self, typing_detial: TypingDetail, h: u16, c: u16) -> EnterResult<String> {
         let result = get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input));
         if let OkEnter(r) = &result {
             if (typing_detial.require)(&r) {
@@ -139,24 +140,35 @@ impl<'a> QuestionDetail<'a> {
         }
         result
     }
-    fn get_mc(mc_data: &MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
-        let result = menu(mc_data.menu_outfit, mc_data.choices, h, c);
-        if let (OkEnter(selected_option), Some(special_option)) // lsp it is too long!
-        = (&result, mc_data.special_option)
-        {
-            if selected_option == special_option {
-                match mc_data.call_when_special {
-                    Some(call_me) => return (call_me)(h, c),
-                    _ => return InvalidEnter,
+    fn get_mc(mc_data: MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
+        let result = menu(
+            mc_data.menu_outfit,
+            mc_data.choices,
+            h,
+            c,
+            mc_data.menu_title,
+        );
+
+        match (
+            result,
+            mc_data.special_option_idx,
+            mc_data.call_when_special,
+        ) {
+            (OkEnter(selected), Some(special), Some(call_me)) => {
+                if selected == special {
+                    (call_me)(h, c)
+                } else {
+                    OkEnter(mc_data.choices[selected].to_string())
                 }
             }
+            (Quit, _, _) => Quit,
+            _ => InvalidEnter,
         }
-        result
     }
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {
-            EnterRequire::Typing(a) => self.get_typing(a, h, c),
-            EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
+            EnterRequire::Typing(a) => self.get_typing(*a, h, c),
+            EnterRequire::MultipleChoice(a) => Self::get_mc(*a, h, c),
         };
         match result {
             OkEnter(r) => {
@@ -371,7 +383,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     quit_key: KeyCode,
     max_height: u16,
     max_width: u16,
-    menu_outfit: &MenuOutfit,
+    menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
     let one_page_questions_range =
         get_page_option_range_if_too_long(all_questions, max_height, max_width);
@@ -399,23 +411,29 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     loop {
         print!("\x1b[?1049h\x1b[2J");
         let _ = stdout().flush();
-        let option = menu(&menu_outfit, &options, 1, 1);
+        let option = menu(
+            menu_outfit,
+            &options,
+            1,
+            1,
+            "Please Select One Page\r\nto answer questions",
+        );
         if let Quit = option {
             return Quit;
         }
         if let OkEnter(o) = option {
-            if let Some(Ok(idx)) = o.split(".").next().map(|i_str| i_str.parse::<usize>()) {
-                let (start_idx, end_idx) = one_page_questions_range[idx];
+            if o != one_page_questions_range.len() {
+                let (start_idx, end_idx) = one_page_questions_range[o];
                 let result = get_multiple_input_base(
                     &show_img,
                     &mut all_questions[(start_idx as usize)..=(end_idx as usize)],
                     quit_key,
                 );
                 if let OkEnter(_) = result {
-                    is_all_pages_pass[idx] = true;
+                    is_all_pages_pass[o] = true;
                 }
                 if let InvalidEnter = result {
-                    is_all_pages_pass[idx] = false;
+                    is_all_pages_pass[o] = false;
                 }
             } else {
                 let all_non_pass: Vec<usize> = is_all_pages_pass
@@ -464,7 +482,7 @@ pub fn get_multiple_input_fixed_size(
     all_questions: &mut [&mut QuestionDetail],
     h: u16,
     c: u16,
-    menu_outfit: &MenuOutfit,
+    menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
     get_multiple_input_fixed_size_base(|| (), all_questions, quit_key, h, c, menu_outfit)
 }
@@ -474,7 +492,7 @@ pub fn get_multiple_input_picture_fixed_size(
     all_questions: &mut [&mut QuestionDetail],
     h: u16,
     c: u16,
-    menu_outfit: &MenuOutfit,
+    menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
     get_multiple_input_fixed_size_base(
         || picture.show_img(),
@@ -489,7 +507,7 @@ pub fn get_multiple_input_picture_fixed_size(
 // Question Detial Create stuffs
 impl<'a> EnterRequire<'a> {
     fn new_typing(
-        textbar_outfit: &'a TextBarOutfit,
+        textbar_outfit: TextBarOutfit<'a>,
         wrong_input_show_this: &'a str,
         require: fn(&str) -> bool,
     ) -> Self {
@@ -500,21 +518,23 @@ impl<'a> EnterRequire<'a> {
         })
     }
     fn new_menu(
-        menu_outfit: &'a MenuOutfit,
+        menu_title: &'a str,
+        menu_outfit: MenuOutfit<'a>,
         choices: &'a [&'a str],
-        special_option: Option<&'a str>,
+        special_option_idx: Option<usize>,
         call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
     ) -> Self {
         EnterRequire::MultipleChoice(MultipleChoiceDetail {
             menu_outfit,
             choices,
-            special_option,
+            menu_title,
+            special_option_idx,
             call_when_special,
         })
     }
 }
 impl<'a> QuestionDetail<'a> {
-    pub fn textbar_outfit(mut self, textbar_outfit: &'a TextBarOutfit<'a>) -> Self {
+    pub fn textbar_outfit(mut self, textbar_outfit: TextBarOutfit<'a>) -> Self {
         if let Typing(typ) = &mut self.enter_require {
             typ.textbar_outfit = textbar_outfit
         }
@@ -531,7 +551,7 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn new_typing(hint: &'a str, textbar_outfit: &'a TextBarOutfit<'a>) -> Self {
+    pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
         let enter_require = EnterRequire::new_typing(textbar_outfit, "", |_| true);
         QuestionDetail {
             enter_require,
@@ -541,7 +561,7 @@ impl<'a> QuestionDetail<'a> {
     }
 }
 impl<'a> QuestionDetail<'a> {
-    pub fn menu_outfit(mut self, menu_outfit: &'a MenuOutfit<'a>) -> Self {
+    pub fn menu_outfit(mut self, menu_outfit: MenuOutfit<'a>) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.menu_outfit = menu_outfit
         }
@@ -555,21 +575,17 @@ impl<'a> QuestionDetail<'a> {
     }
     pub fn with_special(
         mut self,
-        special_option: &'a str,
+        special_option_idx: usize,
         call_when_special: fn(u16, u16) -> EnterResult<String>,
     ) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
-            mc.special_option = Some(special_option);
+            mc.special_option_idx = Some(special_option_idx);
             mc.call_when_special = Some(call_when_special);
         }
         self
     }
-    pub fn new_menu(
-        hint: &'a str,
-        menu_outfit: &'a MenuOutfit<'a>,
-        choices: &'a [&'a str],
-    ) -> Self {
-        let enter_require = EnterRequire::new_menu(menu_outfit, choices, None, None);
+    pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
+        let enter_require = EnterRequire::new_menu("", menu_outfit, choices, None, None);
         QuestionDetail {
             enter_require,
             hint: Cow::Borrowed(hint),

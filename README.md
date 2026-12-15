@@ -36,31 +36,28 @@ let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
 println!("Hello, {name}!");
 ```
 
-## 2. Easy to edit text bar for user (with optional `BoxCaseOutfit` border):
+## 2. Easy to edit text bar:
 ```rust
 use tamettui::{BoxCaseOutfit, EnterResult, TextBarOutfit, get_input_text_bar};
 
 let outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
-
-if let EnterResult::OkEnter(age) = get_input_text_bar(&outfit, 2, 2, None) {
+if let EnterResult::OkEnter(age) = get_input_text_bar(outfit, 2, 2, None) {
     println!("Age: {age}");
 }
 ```
 
-## 3. For fixed question don't want user typo (using a built-in TrueColor theme):
+## 3. Fixed menu (built-in theme):
 ```rust
 use tamettui::{EnterResult, MenuOutfit, menu};
 
-let outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah()
-    .title("Pick a theme color:");
-
-let colors = vec!["pink", "white", "black", "blue"];
-if let EnterResult::OkEnter(choice) = menu(&outfit, &colors, 5, 5) {
-    println!("Selected: {choice}");
+let outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+let colors = ["pink", "white", "black", "blue"];
+if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme color:") {
+    println!("Selected: {}", colors[idx]);
 }
 ```
 
-## 4. Get multiple answers (with nested follow-up when "Other" is chosen):
+## 4. Multiple inputs with follow-up:
 ```rust
 use crossterm::event::KeyCode;
 use tamettui::{
@@ -71,35 +68,26 @@ use tamettui::{
 let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
 let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
-let mut id = QuestionDetail::new_typing("Staff ID > ", &text_outfit).with_require(
-
-    |id| !id.is_empty() && id.parse::<i16>().is_ok(),
-    "ID Can't be Empty and Must be Digits!",
-);
-
-let mut name = QuestionDetail::new_typing("Staff Name > ", &text_outfit).with_require(
-
-    |n| !n.is_empty() && n.parse::<f32>().is_err(),
-    "Name Can't be Empty!",
-);
+let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
+    .with_require(|s| !s.is_empty() && s.parse::<i16>().is_ok(), "Invalid ID!");
 
 let mut gender = QuestionDetail::new_menu(
     "Gender > ",
-    &menu_outfit,
+    menu_outfit,
     &["Male", "Female", "Other", "N/A"],
 )
-.with_special("Other", |h, c| {
-    let custom_bar = TextBarOutfit::default()
+.with_special(2, |h, c| {
+    let bar = TextBarOutfit::default()
         .bar_length(14)
         .bar_case(Some(BoxCaseOutfit::double_lines()));
-    get_input_text_bar(&custom_bar, h, c, None)
+    get_input_text_bar(bar, h, c, None)
 });
 
-// Use `inputs!(KeyCode::Esc, &pic; id, name, gender)` if you want to display an image alongside the form
-if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, name, gender) {
-    println!("Submitted: {id}, {name}, {gender}");
+if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, gender) {
+    println!("Submitted: {id}, {gender}");
 }
 ```
+
 > - Click [Here](examples/demo.rs) for more examples.
 
 # Fns Explain 
@@ -125,7 +113,7 @@ for something like ime idk you think how to use it yourselves.
   - `MenuOutfit`:
     * the clothes for menu
     * all values can use chain to config like
-    `menu = MenuOutfit::holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme().title("Please Select Your Gender");`
+    `menu = MenuOutfit::holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme().cursor(">");`
 ## get_multiple_input
   - `get_multiple_input`: takes a list of questions,
   shows all questions automatically, and supports typing or
