@@ -128,28 +128,25 @@ impl<'a> QuestionDetail<'a> {
         OkEnter(result)
     }
     fn get_mc(mc_data: MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
-        let selected_idx = match menu(
+        menu(
             mc_data.menu_outfit,
             mc_data.choices,
             h,
             c,
             mc_data.menu_title,
-        ) {
-            OkEnter(a) => a,
-            Quit => return Quit,
-            InvalidEnter(msg) => return InvalidEnter(msg),
-        };
-
-        for special_option in mc_data.special_options {
-            let is_match = match special_option.option {
-                Idx(opt_idx) => opt_idx == selected_idx,
-                Text(opt) => opt == mc_data.choices[selected_idx],
-            };
-            if is_match {
-                return (special_option.call_when_match)(h, c, &mc_data.menu_outfit);
+        )
+        .and_then(|idx| {
+            for special_option in mc_data.special_options {
+                let is_match = match special_option.option {
+                    Idx(opt_idx) => opt_idx == idx,
+                    Text(opt) => opt == mc_data.choices[idx],
+                };
+                if is_match {
+                    return (special_option.call_when_match)(h, c, &mc_data.menu_outfit);
+                }
             }
-        }
-        return OkEnter(mc_data.choices[selected_idx].to_string());
+            OkEnter(mc_data.choices[idx].into())
+        })
     }
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {

@@ -62,6 +62,28 @@ pub enum EnterResult<T> {
     Quit,
     InvalidEnter(String),
 }
+impl<T> EnterResult<T> {
+    pub fn map<U, F>(self, f: F) -> EnterResult<U>
+    where
+        F: FnOnce(T) -> U,
+    {
+        match self {
+            EnterResult::OkEnter(val) => EnterResult::OkEnter(f(val)),
+            EnterResult::Quit => EnterResult::Quit,
+            EnterResult::InvalidEnter(msg) => EnterResult::InvalidEnter(msg),
+        }
+    }
+    pub fn and_then<U, F>(self, f: F) -> EnterResult<U>
+    where
+        F: FnOnce(T) -> EnterResult<U>,
+    {
+        match self {
+            EnterResult::OkEnter(val) => f(val),
+            EnterResult::Quit => EnterResult::Quit,
+            EnterResult::InvalidEnter(msg) => EnterResult::InvalidEnter(msg),
+        }
+    }
+}
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub struct RawGuard;
 impl RawGuard {
