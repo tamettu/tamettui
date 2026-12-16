@@ -85,6 +85,16 @@ struct TypingDetail<'a> {
     textbar_outfit: TextBarOutfit<'a>,
     requires: Vec<fn(&str) -> Result<(), String>>,
 }
+impl<'a> TypingDetail<'a> {
+    fn get_first_err(&self, input: &str) -> Option<String> {
+        for require in self.requires.iter() {
+            if let Err(msg) = (require)(input) {
+                return Some(msg);
+            }
+        }
+        None
+    }
+}
 #[derive(Debug, Clone, Hash)]
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
@@ -114,20 +124,15 @@ impl<'a> QuestionDetail<'a> {
     pub fn clear_curr_input(&mut self) {
         self.curr_input.clear();
     }
-    fn get_typing(&self, typing_detial: TypingDetail<'a>, h: u16, c: u16) -> EnterResult<String> {
-        let result =
-            match get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input)) {
-                OkEnter(r) => r,
-                other => return other,
-            };
-        for req in typing_detial.requires {
-            if let Err(err_message) = (req)(&result) {
-                return InvalidEnter(err_message.to_string());
-            }
-        }
-        OkEnter(result)
+    fn get_typing(&self, typing_detial: &TypingDetail<'a>, h: u16, c: u16) -> EnterResult<String> {
+        get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input)).and_then(
+            |ans| match typing_detial.get_first_err(&ans) {
+                Some(err_message) => InvalidEnter(err_message),
+                None => OkEnter(ans),
+            },
+        )
     }
-    fn get_mc(mc_data: MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
+    fn get_mc(mc_data: &MultipleChoiceDetail<'a>, h: u16, c: u16) -> EnterResult<String> {
         menu(
             mc_data.menu_outfit,
             mc_data.choices,
@@ -136,7 +141,7 @@ impl<'a> QuestionDetail<'a> {
             mc_data.menu_title,
         )
         .and_then(|idx| {
-            for special_option in mc_data.special_options {
+            for special_option in mc_data.special_options.clone() {
                 let is_match = match special_option.option {
                     Idx(opt_idx) => opt_idx == idx,
                     Text(opt) => opt == mc_data.choices[idx],
@@ -150,8 +155,8 @@ impl<'a> QuestionDetail<'a> {
     }
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {
-            EnterRequire::Typing(a) => self.get_typing(a.clone(), h, c),
-            EnterRequire::MultipleChoice(a) => Self::get_mc(a.clone(), h, c),
+            EnterRequire::Typing(a) => self.get_typing(a, h, c),
+            EnterRequire::MultipleChoice(a) => Self::get_mc(a, h, c),
         };
         match result {
             OkEnter(r) => {
@@ -167,10 +172,7 @@ fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
     all_questions
         .iter()
         .map(|question| match &question.enter_require {
-            Typing(typ_detial) => typ_detial
-                .requires
-                .iter()
-                .all(|req| (req)(&question.curr_input).is_ok()),
+            Typing(typ_detial) => typ_detial.get_first_err(&question.curr_input).is_none(),
             MultipleChoice(_) => !question.curr_input.is_empty(),
         })
         .collect()
