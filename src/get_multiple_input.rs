@@ -266,8 +266,7 @@ fn get_multiple_input_base<F: Fn()>(
                         }
                         err_messagesc = format!(
                             "Question(s): \x1b[1m\x1b[38;2;245;232;183m{}\x1b[39m\x1b[22m \
-                            isnt pass yet. \r\nPlease check them\
-                            \r\nPlease enter any key to continue.",
+                            isnt pass yet. \r\nPlease check them!",
                             all_non_pass
                                 .iter()
                                 .map(|idk| idk.to_string())
