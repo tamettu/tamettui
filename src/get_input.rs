@@ -1,10 +1,9 @@
 use crate::{
+    EnterResult::{self, OkEnter},
+    RawGuard,
     box_case::BoxCaseOutfit,
     color::Color::{self, Ansi},
-    get_input::{
-        EnterResult::OkEnter,
-        InputMode::{ContinuousInput, SingleInput},
-    },
+    get_input::InputMode::{ContinuousInput, SingleInput},
 };
 use crossterm::{
     self,
@@ -13,28 +12,11 @@ use crossterm::{
 };
 use std::io::{Write, stdin, stdout};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr as _};
-pub enum EnterResult<T> {
-    OkEnter(T),
-    Quit,
-    InvalidEnter,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RawGuard;
-impl RawGuard {
-    pub fn new() -> Self {
-        RawGuard
-    }
-}
-impl Drop for RawGuard {
-    fn drop(&mut self) {
-        let _ = terminal::disable_raw_mode();
-    }
-}
 enum InputMode {
     SingleInput,
     ContinuousInput,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TextBarOutfit<'a> {
     pub cursor: char,
     pub text_color: Color,

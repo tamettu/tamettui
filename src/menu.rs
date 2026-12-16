@@ -1,13 +1,13 @@
+use crate::EnterResult::OkEnter;
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::get_input::EnterResult::OkEnter;
-use crate::get_input::{EnterResult, RawGuard, get_key};
+use crate::{EnterResult, RawGuard, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MenuOutfit<'a> {
     pub box_case: BoxCaseOutfit<'a>,
     pub case_color: Color,

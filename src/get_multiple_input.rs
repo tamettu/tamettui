@@ -1,47 +1,24 @@
-use crate::get_input::EnterResult::{InvalidEnter, OkEnter, Quit};
-use crate::get_input::{EnterResult, RawGuard, TextBarOutfit, get_input_text_bar, get_key};
+use crate::EnterResult;
+use crate::EnterResult::InvalidEnter;
+use crate::EnterResult::OkEnter;
+use crate::EnterResult::Quit;
+use crate::RawGuard;
+use crate::get_input::TextBarOutfit;
+use crate::get_input::get_input_text_bar;
 use crate::get_multiple_input::EnterRequire::{MultipleChoice, Typing};
+use crate::get_multiple_input::MenuOptionIdxOrText::Text;
 use crate::menu::{MenuOutfit, menu};
-use crossterm::event::KeyCode;
-use crossterm::terminal;
-use std::borrow::Cow;
-use std::collections::VecDeque;
-use std::fmt::{self, Write as _};
-use std::io::{Write, stdout};
+use crate::{get_input::get_key, get_multiple_input::MenuOptionIdxOrText::Idx};
+use crossterm::{event::KeyCode, terminal};
+use std::{
+    borrow::Cow,
+    collections::VecDeque,
+    fmt::{self, Write as _},
+    io::{Write, stdout},
+};
 use unicode_width::UnicodeWidthStr;
 
-#[macro_export]
-macro_rules! inputs {
-    ($quit_key:expr, $($item:ident),+$(,)?) => {{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input::get_multiple_input($quit_key, &mut items)
-    }};
-}
-#[macro_export]
-macro_rules! inputspic {
-    ($quit_key:expr, $picture:expr, $($item:ident),+$(,)?) =>{{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input::get_multiple_input_picture($quit_key, $picture, &mut items)
-
-    }};
-}
-#[macro_export]
-macro_rules! inputs_resize {
-    ($quit_key:expr, $h:expr, $c:expr, $menu_outfit:expr, $($item:ident),+$(,)?) => {{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input::get_multiple_input_fixed_size($quit_key, &mut items, $h, $c, $menu_outfit)
-    }};
-}
-#[macro_export]
-macro_rules! inputspic_resize {
-    ($quit_key:expr, $picture:expr, $h:expr, $c:expr, $menu_outfit:expr, $($item:ident),+$(,)?) =>{{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input::get_multiple_input_picture_fixed_size($quit_key, $picture, &mut items, $h, $c, $menu_outfit)
-
-    }};
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Picture<'a> {
     png_base64: &'a str,
     h: u16,
@@ -86,21 +63,29 @@ impl<'a> Picture<'a> {
         println!("{full_message}");
     }
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Hash)]
+enum MenuOptionIdxOrText<'a> {
+    Idx(usize),
+    Text(&'a str),
+}
+#[derive(Debug, Clone, Hash)]
+struct SpecialOptionCallFn<'a> {
+    option: MenuOptionIdxOrText<'a>,
+    call_when_match: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
+}
+#[derive(Debug, Clone, Hash)]
 struct MultipleChoiceDetail<'a> {
     menu_title: &'a str,
     menu_outfit: MenuOutfit<'a>,
     choices: &'a [&'a str],
-    special_option_idx: Option<usize>,
-    call_when_special: Option<fn(h: u16, c: u16) -> EnterResult<String>>,
+    special_options: Vec<SpecialOptionCallFn<'a>>,
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Hash)]
 struct TypingDetail<'a> {
     textbar_outfit: TextBarOutfit<'a>,
-    require: fn(&str) -> bool,
-    wrong_input_show_this: &'a str,
+    requires: Vec<fn(&str) -> Result<(), String>>,
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Hash)]
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
@@ -129,46 +114,47 @@ impl<'a> QuestionDetail<'a> {
     pub fn clear_curr_input(&mut self) {
         self.curr_input.clear();
     }
-    fn get_typing(&self, typing_detial: TypingDetail, h: u16, c: u16) -> EnterResult<String> {
-        let result = get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input));
-        if let OkEnter(r) = &result {
-            if (typing_detial.require)(&r) {
-                return OkEnter(r.to_string());
-            } else {
-                return InvalidEnter;
+    fn get_typing(&self, typing_detial: TypingDetail<'a>, h: u16, c: u16) -> EnterResult<String> {
+        let result =
+            match get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input)) {
+                OkEnter(r) => r,
+                other => return other,
+            };
+        for req in typing_detial.requires {
+            if let Err(err_message) = (req)(&result) {
+                return InvalidEnter(err_message.to_string());
             }
         }
-        result
+        OkEnter(result)
     }
     fn get_mc(mc_data: MultipleChoiceDetail, h: u16, c: u16) -> EnterResult<String> {
-        let result = menu(
+        let selected_idx = match menu(
             mc_data.menu_outfit,
             mc_data.choices,
             h,
             c,
             mc_data.menu_title,
-        );
-
-        match (
-            result,
-            mc_data.special_option_idx,
-            mc_data.call_when_special,
         ) {
-            (OkEnter(selected), Some(special), Some(call_me)) => {
-                if selected == special {
-                    (call_me)(h, c)
-                } else {
-                    OkEnter(mc_data.choices[selected].to_string())
-                }
+            OkEnter(a) => a,
+            Quit => return Quit,
+            InvalidEnter(msg) => return InvalidEnter(msg),
+        };
+
+        for special_option in mc_data.special_options {
+            let is_match = match special_option.option {
+                Idx(opt_idx) => opt_idx == selected_idx,
+                Text(opt) => opt == mc_data.choices[selected_idx],
+            };
+            if is_match {
+                return (special_option.call_when_match)(h, c, &mc_data.menu_outfit);
             }
-            (Quit, _, _) => Quit,
-            _ => InvalidEnter,
         }
+        return OkEnter(mc_data.choices[selected_idx].to_string());
     }
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {
-            EnterRequire::Typing(a) => self.get_typing(*a, h, c),
-            EnterRequire::MultipleChoice(a) => Self::get_mc(*a, h, c),
+            EnterRequire::Typing(a) => self.get_typing(a.clone(), h, c),
+            EnterRequire::MultipleChoice(a) => Self::get_mc(a.clone(), h, c),
         };
         match result {
             OkEnter(r) => {
@@ -176,7 +162,7 @@ impl<'a> QuestionDetail<'a> {
                 OkEnter(())
             }
             Quit => Quit,
-            InvalidEnter => InvalidEnter,
+            InvalidEnter(msg) => InvalidEnter(msg),
         }
     }
 }
@@ -184,7 +170,10 @@ fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
     all_questions
         .iter()
         .map(|question| match &question.enter_require {
-            Typing(typ_detial) => (typ_detial.require)(&question.curr_input),
+            Typing(typ_detial) => typ_detial
+                .requires
+                .iter()
+                .all(|req| (req)(&question.curr_input).is_ok()),
             MultipleChoice(_) => !question.curr_input.is_empty(),
         })
         .collect()
@@ -294,10 +283,8 @@ fn get_multiple_input_base<F: Fn()>(
                             is_all_pass[curr_idx] = true;
                             err_messagesc = "".to_string();
                         }
-                        InvalidEnter => {
-                            if let Typing(typ) = &all_questions[curr_idx].enter_require {
-                                err_messagesc = typ.wrong_input_show_this.to_string();
-                            }
+                        InvalidEnter(msg) => {
+                            err_messagesc = msg;
                             is_all_pass[curr_idx] = false;
                         }
                         _ => continue,
@@ -432,7 +419,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
                 if let OkEnter(_) = result {
                     is_all_pages_pass[o] = true;
                 }
-                if let InvalidEnter = result {
+                if let InvalidEnter(_) = result {
                     is_all_pages_pass[o] = false;
                 }
             } else {
@@ -506,30 +493,18 @@ pub fn get_multiple_input_picture_fixed_size(
 
 // Question Detial Create stuffs
 impl<'a> EnterRequire<'a> {
-    fn new_typing(
-        textbar_outfit: TextBarOutfit<'a>,
-        wrong_input_show_this: &'a str,
-        require: fn(&str) -> bool,
-    ) -> Self {
+    fn new_typing(textbar_outfit: TextBarOutfit<'a>) -> Self {
         EnterRequire::Typing(TypingDetail {
             textbar_outfit,
-            require,
-            wrong_input_show_this,
+            requires: Vec::new(),
         })
     }
-    fn new_menu(
-        menu_title: &'a str,
-        menu_outfit: MenuOutfit<'a>,
-        choices: &'a [&'a str],
-        special_option_idx: Option<usize>,
-        call_when_special: Option<fn(u16, u16) -> EnterResult<String>>,
-    ) -> Self {
+    fn new_menu(menu_title: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
         EnterRequire::MultipleChoice(MultipleChoiceDetail {
             menu_outfit,
             choices,
             menu_title,
-            special_option_idx,
-            call_when_special,
+            special_options: Vec::new(),
         })
     }
 }
@@ -540,19 +515,14 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn with_require(
-        mut self,
-        require: fn(&str) -> bool,
-        wrong_input_show_this: &'a str,
-    ) -> Self {
+    pub fn with_require(mut self, require: fn(&str) -> Result<(), String>) -> Self {
         if let Typing(typ) = &mut self.enter_require {
-            typ.require = require;
-            typ.wrong_input_show_this = wrong_input_show_this;
+            typ.requires.push(require);
         }
         self
     }
     pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
-        let enter_require = EnterRequire::new_typing(textbar_outfit, "", |_| true);
+        let enter_require = EnterRequire::new_typing(textbar_outfit);
         QuestionDetail {
             enter_require,
             hint: Cow::Borrowed(hint),
@@ -573,23 +543,38 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn with_special(
+    pub fn on_select(
         mut self,
-        special_option_idx: usize,
-        call_when_special: fn(u16, u16) -> EnterResult<String>,
+        option: &'a str,
+        action: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
     ) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
-            mc.special_option_idx = Some(special_option_idx);
-            mc.call_when_special = Some(call_when_special);
+            mc.special_options.push(SpecialOptionCallFn {
+                option: Text(option),
+                call_when_match: action,
+            });
+        }
+        self
+    }
+    pub fn on_select_idx(
+        mut self,
+        option: usize,
+        action: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
+    ) -> Self {
+        if let MultipleChoice(mc) = &mut self.enter_require {
+            mc.special_options.push(SpecialOptionCallFn {
+                option: Idx(option),
+                call_when_match: action,
+            });
         }
         self
     }
     pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
-        let enter_require = EnterRequire::new_menu("", menu_outfit, choices, None, None);
+        let enter_require = EnterRequire::new_menu("", menu_outfit, choices);
         QuestionDetail {
             enter_require,
             hint: Cow::Borrowed(hint),
-            curr_input: "".to_string(),
+            curr_input: String::new(),
         }
     }
 }

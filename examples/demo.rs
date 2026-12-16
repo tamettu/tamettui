@@ -78,23 +78,47 @@ fn main() {
             .unwrap_or(Color::Ansi(40)),
         ..TextBarOutfit::default()
     };
-    let mut id = QuestionDetail::new_typing("Please enter staff id > ", basic_text_outfit)
-        .with_require(
-            |id| id.len() == 3 && id.parse::<i16>().is_ok(),
-            "ID must be digits and cant over 3 char, e.g. 001",
-        );
-    let mut name = QuestionDetail::new_typing("Please enter staff name > ", basic_text_outfit)
-        .with_require(
-            |n| !n.is_empty() && n.parse::<f32>().is_err(),
-            "Name can't be empty and can't be number",
-        );
 
+    // Showcase chaining multiple `.with_require` with distinct error messages!
+    let mut id = QuestionDetail::new_typing("Please enter staff id > ", basic_text_outfit)
+        .with_require(|id| {
+            if id.len() != 3 {
+                Err("ID must be exactly 3 characters, e.g. 001".into())
+            } else {
+                Ok(())
+            }
+        })
+        .with_require(|id| {
+            if id.parse::<u16>().is_err() {
+                Err("ID must be digits only!".into())
+            } else {
+                Ok(())
+            }
+        });
+
+    let mut name = QuestionDetail::new_typing("Please enter staff name > ", basic_text_outfit)
+        .with_require(|n| {
+            if n.is_empty() {
+                Err("Name can't be empty!".into())
+            } else {
+                Ok(())
+            }
+        })
+        .with_require(|n| {
+            if n.parse::<f32>().is_ok() {
+                Err("Name can't be a number!".into())
+            } else {
+                Ok(())
+            }
+        });
+
+    // Showcase `.on_select` matching by option text (and receiving current MenuOutfit!)
     let mut gender = QuestionDetail::new_menu(
         "Please Choice your gender (try 'Other'!) ",
         MenuOutfit::witchspring_r_theme_idk(),
         &["Male", "Female", "Other", "N/A"],
     )
-    .with_special(2, |h, c| {
+    .on_select("Other", |h, c, _outfit| {
         let custom_bar = TextBarOutfit {
             bar_length: 14,
             bar_case: Some(BoxCaseOutfit::double_lines()),
@@ -104,44 +128,51 @@ fn main() {
     });
 
     let mut email = QuestionDetail::new_typing("Please Enter email > ", basic_text_outfit)
-        .with_require(
-            |yee| {
-                if yee.len() < 5 {
-                    return false;
-                }
-                let e_chars = yee.chars().collect::<Vec<char>>();
-                let mut ea_idx = 0;
-                let mut dot_idx = 0;
-                for e_idx in 0..e_chars.len() {
-                    let curr_e = e_chars[e_idx];
-                    if curr_e == '@' {
-                        if ea_idx != 0 {
-                            return false;
-                        }
-                        ea_idx = e_idx;
-                    } else if curr_e == '.' {
-                        if dot_idx != 0 {
-                            return false;
-                        }
-                        dot_idx = e_idx;
-                    } else if !curr_e.is_alphabetic() && curr_e != '_' {
-                        return false;
+        .with_require(|yee| {
+            if yee.len() < 5 {
+                return Err("Email is too short (at least 5 chars)!".into());
+            }
+            let e_chars = yee.chars().collect::<Vec<char>>();
+            let mut ea_idx = 0;
+            let mut dot_idx = 0;
+            for e_idx in 0..e_chars.len() {
+                let curr_e = e_chars[e_idx];
+                if curr_e == '@' {
+                    if ea_idx != 0 {
+                        return Err("Email can't have multiple '@'!".into());
                     }
+                    ea_idx = e_idx;
+                } else if curr_e == '.' {
+                    if dot_idx != 0 {
+                        return Err("Email can't have multiple '.'!".into());
+                    }
+                    dot_idx = e_idx;
+                } else if !curr_e.is_alphabetic() && curr_e != '_' {
+                    return Err("Email contains invalid characters!".into());
                 }
-                ea_idx != 0
-                    && dot_idx < yee.len().saturating_sub(1)
-                    && ea_idx < dot_idx.saturating_sub(1)
-            },
-            "Invalid email format!",
-        );
+            }
+            if ea_idx != 0
+                && dot_idx < yee.len().saturating_sub(1)
+                && ea_idx < dot_idx.saturating_sub(1)
+            {
+                Ok(())
+            } else {
+                Err("Invalid email format (e.g. a@b.c)!".into())
+            }
+        });
+
     let mut emergency_contact_phone_number = QuestionDetail::new_typing(
         "Emergency contact phone number (not country front code, eg +44) > ",
         basic_text_outfit,
     )
-    .with_require(
-        |s| s.is_empty() || s.parse::<u32>().is_ok(),
-        "keep it empty or enter the correct phone number",
-    );
+    .with_require(|s| {
+        if s.is_empty() || s.parse::<u32>().is_ok() {
+            Ok(())
+        } else {
+            Err("Keep it empty or enter digits only!".into())
+        }
+    });
+
     let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
         inputs!(
@@ -183,13 +214,15 @@ fn main() {
     };
     id = id.with_empty_input().textbar_outfit(text_bar_outfit);
     name = name.with_empty_input().textbar_outfit(text_bar_outfit);
+    // Showcase `.on_select_idx` matching by index (and reusing `_outfit`!)
     gender = gender
         .with_empty_input()
         .menu_outfit(menu_outfit)
-        .with_special(2, |h, c| {
+        .on_select_idx(2, |h, c, outfit| {
             let custom_bar = TextBarOutfit {
                 bar_length: 14,
                 bar_case: Some(BoxCaseOutfit::double_lines()),
+                bar_color: outfit.highlight_color,
                 ..TextBarOutfit::default()
             };
             get_input_text_bar(custom_bar, h, c, None)

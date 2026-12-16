@@ -33,39 +33,33 @@ fn main() {
     );
 
     let mut case_color = QuestionDetail::new_typing("Case Color (39 or r,g,b) > ", text_outfit)
-        .with_require(
-            is_valid_color,
-            "Enter u16 (e.g. 39) or r,g,b (e.g. 255,182,193)!",
-        );
+        .with_require(is_valid_color);
 
     let mut highlight_color =
-        QuestionDetail::new_typing("Highlight Color (7 or r,g,b) > ", text_outfit).with_require(
-            is_valid_color,
-            "Enter u16 (e.g. 7) or r,g,b (e.g. 255,105,180)!",
-        );
+        QuestionDetail::new_typing("Highlight Color (7 or r,g,b) > ", text_outfit)
+            .with_require(is_valid_color);
 
     let mut text_color = QuestionDetail::new_typing("Text Color (39 or r,g,b) > ", text_outfit)
-        .with_require(
-            is_valid_color,
-            "Enter u16 (e.g. 39) or r,g,b (e.g. 255,255,255)!",
-        );
+        .with_require(is_valid_color);
 
     let mut text_case_color =
-        QuestionDetail::new_typing("Option Bg Color (49 or r,g,b) > ", text_outfit).with_require(
-            is_valid_color,
-            "Enter u16 (e.g. 49) or r,g,b (e.g. 40,42,54)!",
-        );
+        QuestionDetail::new_typing("Option Bg Color (49 or r,g,b) > ", text_outfit)
+            .with_require(is_valid_color);
 
     let mut max_choices = QuestionDetail::new_typing("Max Choices Per Page (u16) > ", text_outfit)
-        .with_require(
-            |s| s.trim().parse::<u16>().is_ok_and(|n| n > 0),
-            "Must be a number > 0!",
-        );
+        .with_require(|s| match s.trim().parse::<u16>() {
+            Ok(n) if n > 0 => Ok(()),
+            Ok(_) => Err("Must be greater than 0!".into()),
+            Err(_) => Err("Must be a valid u16 number!".into()),
+        });
 
-    let mut min_width = QuestionDetail::new_typing("Min Width (u16) > ", text_outfit).with_require(
-        |s| s.trim().parse::<u16>().is_ok(),
-        "Must be a valid u16 number!",
-    );
+    let mut min_width =
+        QuestionDetail::new_typing("Min Width (u16) > ", text_outfit).with_require(|s| {
+            s.trim()
+                .parse::<u16>()
+                .map(|_| ())
+                .map_err(|_| "Must be a valid u16 number!".into())
+        });
 
     let mut cursor = QuestionDetail::new_typing("Cursor Icon (type anything!) > ", text_outfit);
 
@@ -100,13 +94,29 @@ fn main() {
     print!("\x1b[2J\x1b[1;1H");
 }
 
-fn is_valid_color(input: &str) -> bool {
+fn is_valid_color(input: &str) -> Result<(), String> {
     let s = input.trim();
+    if s.is_empty() {
+        return Err("Color cannot be empty! Enter u16 (e.g. 39) or r,g,b.".into());
+    }
     if s.parse::<u16>().is_ok() {
-        return true;
+        return Ok(());
     }
     let parts: Vec<&str> = s.split(',').collect();
-    parts.len() == 3 && parts.iter().all(|p| p.trim().parse::<u8>().is_ok())
+    if parts.len() != 3 {
+        return Err("Format must be u16 (e.g. 39) or r,g,b (e.g. 255,182,193)!".into());
+    }
+    for (idx, part) in parts.iter().enumerate() {
+        if part.trim().parse::<u8>().is_err() {
+            let channel = ["R", "G", "B"][idx];
+            return Err(format!(
+                "Invalid {} value '{}': must be 0~255!",
+                channel,
+                part.trim()
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn parse_color(input: &str, is_bg: bool, fallback: u8) -> Color {

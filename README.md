@@ -69,21 +69,27 @@ let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default(
 let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
 let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
-    .with_require(|s| !s.is_empty() && s.parse::<i16>().is_ok(), "Invalid ID!");
-
+    .with_require(|s| {
+        if s.is_empty() {
+            Err("ID can't be empty!".into())
+        } else if s.parse::<i16>().is_err() {
+            Err("Invalid ID!".into())
+        } else {
+            Ok(())
+        }
+    });
 let mut gender = QuestionDetail::new_menu(
     "Gender > ",
     menu_outfit,
     &["Male", "Female", "Other", "N/A"],
 )
-.with_special(2, |h, c| {
+.on_select("Other", |h, c, _outfit| {
     let bar = TextBarOutfit::default()
         .bar_length(14)
         .bar_case(Some(BoxCaseOutfit::double_lines()));
     get_input_text_bar(bar, h, c, None)
 });
-
-if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc; id, gender) {
+if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc, id, gender) {
     println!("Submitted: {id}, {gender}");
 }
 ```
@@ -136,11 +142,11 @@ for something like ime idk you think how to use it yourselves.
   - `QuestionDetail::clear_curr_input`:
     * remove curr_input when maybe you want to ues same
     * suppoet chain method like `id = id.with_empty_input().hint("Please Enter your ID");``
-    * or `let gender = QuestionDetail::new_menu(bababa).with_special(bababa, bababa);``
+    * or `let gender = QuestionDetail::new_menu(bababa).on_select(bababa, bababa);``
 question but dont need to old ans. very useful ga, try it try it. also send me star pls.
 
-  - `call_when_special`: a fn inside `QuestionDetail::new_menu(...).with_special(...)` that can config my user and run it when it match the specific option.
- like gender if selected other user can config `call_when_special` to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
+    - `on_select` / `on_select_idx`: a fn inside `QuestionDetail::new_menu(...)` that can config by user and run it when it match the specific option (by text or index). like gender if selected `"Other"` user can config `on_select`
+    to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
 ## box_case_outfit
   - `BoxCaseOutfit`:
     * provide a box case for both MenuOutfit and TextBarOutfit
