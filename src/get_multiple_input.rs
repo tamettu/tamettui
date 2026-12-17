@@ -183,6 +183,9 @@ impl<'a> QuestionDetail<'a> {
     pub fn clear(&mut self) {
         self.curr_input = String::new()
     }
+    pub fn answer(&self) -> &str {
+        &self.curr_input
+    }
 }
 fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
     all_questions
@@ -572,12 +575,12 @@ impl<'a> QuestionDetail<'a> {
     }
     pub fn on_select_idx(
         mut self,
-        option: usize,
+        idx: usize,
         action: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
     ) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
-                option: Idx(option),
+                option: Idx(idx),
                 call_when_match: action,
             });
         }
