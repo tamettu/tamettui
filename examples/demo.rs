@@ -3,7 +3,7 @@ use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_resize, menu,
+    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_resize, menu, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -128,10 +128,11 @@ fn main() {
     });
 
     let mut email = QuestionDetail::new_typing("Please Enter email > ", basic_text_outfit)
+        .with_require(req!(
+            |s: &str| { s.trim().len() != 0 },
+            "Email can't be empty!"
+        ))
         .with_require(|yee| {
-            if yee.len() < 5 {
-                return Err("Email is too short (at least 5 chars)!".into());
-            }
             let e_chars = yee.chars().collect::<Vec<char>>();
             let mut ea_idx = 0;
             let mut dot_idx = 0;

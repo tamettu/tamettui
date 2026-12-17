@@ -18,6 +18,18 @@ use std::{
 };
 use unicode_width::UnicodeWidthStr;
 
+#[macro_export]
+macro_rules! req {
+    ($req:expr, $err_msg:expr) => {
+        |s: &str| -> ::std::result::Result<(), std::string::String> {
+            if ($req)(s) {
+                Ok(())
+            } else {
+                Err($err_msg.to_string())
+            }
+        }
+    };
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Picture<'a> {
     png_base64: &'a str,
