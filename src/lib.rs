@@ -1,5 +1,5 @@
 macro_rules! chain_creator {
-    ($($value_name:ident: $type:ty),*$(,)?) => {
+    ($($value_name:ident: $type:ty),+$(,)?) => {
         $(
             pub fn $value_name(mut self, $value_name: $type) -> Self{
             self.$value_name = $value_name;

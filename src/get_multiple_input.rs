@@ -20,9 +20,10 @@ use unicode_width::UnicodeWidthStr;
 
 #[macro_export]
 macro_rules! req {
-    ($req:expr, $err_msg:expr) => {
+    ($req:expr, $err_msg:expr $(,)?) => {
         |s: &str| -> ::std::result::Result<(), std::string::String> {
-            if ($req)(s) {
+            let check: fn(&str) -> bool = $req;
+            if check(s) {
                 Ok(())
             } else {
                 Err($err_msg.to_string())
@@ -178,6 +179,9 @@ impl<'a> QuestionDetail<'a> {
             Quit => Quit,
             InvalidEnter(msg) => InvalidEnter(msg),
         }
+    }
+    pub fn clear(&mut self) {
+        self.curr_input = String::new()
     }
 }
 fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {

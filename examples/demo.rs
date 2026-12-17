@@ -70,47 +70,41 @@ fn main() {
 
     // ask multiple question
     // sutible for SQL (i actually don't know is it sutible, i never work on IT stuffs)
-    let basic_text_outfit = TextBarOutfit {
-        bar_length: 10,
-        bar_case: Some(BoxCaseOutfit::default()),
-        bar_color: bar_color
-            .map(|c| text_bar_colors_val[c])
-            .unwrap_or(Color::Ansi(40)),
-        ..TextBarOutfit::default()
-    };
+    let basic_text_outfit = TextBarOutfit::default()
+        .bar_length(10)
+        .bar_case(Some(BoxCaseOutfit::default()))
+        .bar_color(
+            bar_color
+                .map(|c| text_bar_colors_val[c])
+                .unwrap_or(Color::Ansi(40)),
+        );
 
     // Showcase chaining multiple `.with_require` with distinct error messages!
-    let mut id = QuestionDetail::new_typing("Please enter staff id > ", basic_text_outfit)
-        .with_require(|id| {
-            if id.len() != 3 {
-                Err("ID must be exactly 3 characters, e.g. 001".into())
-            } else {
+    let mut id =
+        QuestionDetail::new_typing("Please enter staff id (e.g. 001) > ", basic_text_outfit)
+            // simple check use req to tpye less code.
+            .with_require(req!(
+                |s| s.parse::<u16>().is_ok(),
+                "ID can only be numbers!"
+            ))
+            // complex check just write it like bellow:
+            .with_require(|s| {
+                if s.len() < 3 {
+                    return Err("ID is too short!".to_string());
+                } else if s.len() > 3 {
+                    return Err("ID is too long!".to_string());
+                }
                 Ok(())
-            }
-        })
-        .with_require(|id| {
-            if id.parse::<u16>().is_err() {
-                Err("ID must be digits only!".into())
-            } else {
-                Ok(())
-            }
-        });
-
+            });
     let mut name = QuestionDetail::new_typing("Please enter staff name > ", basic_text_outfit)
-        .with_require(|n| {
-            if n.is_empty() {
-                Err("Name can't be empty!".into())
-            } else {
-                Ok(())
-            }
-        })
-        .with_require(|n| {
-            if n.parse::<f32>().is_ok() {
-                Err("Name can't be a number!".into())
-            } else {
-                Ok(())
-            }
-        });
+        .with_require(req!(
+            |n| n.trim().chars().count() != 0,
+            "Name Can't be empty!",
+        ))
+        .with_require(req!(
+            |n| n.trim().parse::<f32>().is_err(),
+            "Name Can't be numbers",
+        ));
 
     // Showcase `.on_select` matching by option text (and receiving current MenuOutfit!)
     let mut gender = QuestionDetail::new_menu(
@@ -119,19 +113,24 @@ fn main() {
         &["Male", "Female", "Other", "N/A"],
     )
     .on_select("Other", |h, c, _outfit| {
-        let custom_bar = TextBarOutfit {
-            bar_length: 14,
-            bar_case: Some(BoxCaseOutfit::double_lines()),
-            ..TextBarOutfit::default()
-        };
+        let custom_bar = TextBarOutfit::default()
+            .bar_length(14)
+            .bar_case(Some(BoxCaseOutfit::double_lines()));
         get_input_text_bar(custom_bar, h, c, None)
     });
 
     let mut email = QuestionDetail::new_typing("Please Enter email > ", basic_text_outfit)
+        // simple
+        .with_require(req!(|s| { s.trim().len() != 0 }, "Email can't be empty!"))
         .with_require(req!(
-            |s: &str| { s.trim().len() != 0 },
-            "Email can't be empty!"
+            |s| !s.chars().any(|s| !s.is_digit(10)
+                && !s.is_ascii_alphabetic()
+                && s != '@'
+                && s != '.'
+                && s != '_'),
+            "Email can only have english chars (also @ and . )"
         ))
+        // very complex if no interest can skip this part
         .with_require(|yee| {
             let e_chars = yee.chars().collect::<Vec<char>>();
             let mut ea_idx = 0;
@@ -163,17 +162,14 @@ fn main() {
         });
 
     let mut emergency_contact_phone_number = QuestionDetail::new_typing(
-        "Emergency contact phone number (not country front code, eg +44) > ",
+        "Emergency contact phone number (not country code, eg +44) > ",
         basic_text_outfit,
     )
-    .with_require(|s| {
-        if s.is_empty() || s.parse::<u32>().is_ok() {
-            Ok(())
-        } else {
-            Err("Keep it empty or enter digits only!".into())
-        }
-    });
-
+    .with_require(req!(
+        |s| s.is_empty() || s.parse::<u32>().is_ok(),
+        "Keep it empty or enter digits only!",
+    ));
+    // the actual place that start shwo the form and ask user for input
     let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
         inputs!(
@@ -197,7 +193,7 @@ fn main() {
     };
     if let OkEnter(_) = staff_personal_data {
         println!(
-            "{},{},{},{},{}",
+            "ID: {} | Name: {} | Gender: {} | Email: {} | Emergency: {}",
             id, name, gender, email, emergency_contact_phone_number
         );
     } else {
@@ -206,13 +202,11 @@ fn main() {
 
     // ask multiple question but in small screen (h = 7, c = 20)
     let menu_outfit = MenuOutfit::buffed_the_one_you_see_in_demo();
-    let text_bar_outfit = TextBarOutfit {
-        text_color: Color::Ansi(7),
-        bar_color: Color::BackgroundRgb(220, 100, 31),
-        bar_length: 15,
-        bar_case: Some(BoxCaseOutfit::default()),
-        ..TextBarOutfit::default()
-    };
+    let text_bar_outfit = TextBarOutfit::default()
+        .text_color(Color::Ansi(7))
+        .bar_color(Color::BackgroundRgb(220, 100, 31))
+        .bar_length(15)
+        .bar_case(Some(BoxCaseOutfit::default()));
     id = id.with_empty_input().textbar_outfit(text_bar_outfit);
     name = name.with_empty_input().textbar_outfit(text_bar_outfit);
     // Showcase `.on_select_idx` matching by index (and reusing `_outfit`!)
@@ -220,12 +214,10 @@ fn main() {
         .with_empty_input()
         .menu_outfit(menu_outfit)
         .on_select_idx(2, |h, c, outfit| {
-            let custom_bar = TextBarOutfit {
-                bar_length: 14,
-                bar_case: Some(BoxCaseOutfit::double_lines()),
-                bar_color: outfit.highlight_color,
-                ..TextBarOutfit::default()
-            };
+            let custom_bar = TextBarOutfit::default()
+                .bar_length(14)
+                .bar_case(Some(BoxCaseOutfit::double_lines()))
+                .bar_color(outfit.highlight_color);
             get_input_text_bar(custom_bar, h, c, None)
         });
     email = email.with_empty_input().textbar_outfit(text_bar_outfit);
