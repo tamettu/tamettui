@@ -21,7 +21,7 @@ use unicode_width::UnicodeWidthStr;
 #[macro_export]
 macro_rules! req {
     ($req:expr, $err_msg:expr $(,)?) => {
-        |s: &str| -> ::std::result::Result<(), std::string::String> {
+        |s: &str| -> ::std::result::Result<(), ::std::string::String> {
             let check: fn(&str) -> bool = $req;
             if check(s) {
                 Ok(())
@@ -133,9 +133,6 @@ impl<'a> QuestionDetail<'a> {
     pub fn with_empty_input(mut self) -> Self {
         self.curr_input.clear();
         self
-    }
-    pub fn clear_curr_input(&mut self) {
-        self.curr_input.clear();
     }
     fn get_typing(&self, typing_detial: &TypingDetail<'a>, h: u16, c: u16) -> EnterResult<String> {
         get_input_text_bar(typing_detial.textbar_outfit, h, c, Some(&self.curr_input)).and_then(
@@ -294,7 +291,7 @@ fn get_multiple_input_base<F: Fn()>(
                         continue;
                     }
                     let ans = all_questions[curr_idx]
-                        .get_input(enter_box_h[curr_idx] as u16, enter_box_c[curr_idx] + 2);
+                        .get_input(enter_box_h[curr_idx], enter_box_c[curr_idx] + 2);
                     match ans {
                         OkEnter(_) => {
                             is_all_pass[curr_idx] = true;
