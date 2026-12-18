@@ -25,9 +25,10 @@ macro_rules! req {
         fn check<F: Fn(&str) -> bool>(f: F) -> F {
             f
         }
-        let check_check = check($req);
-        |s: &str| -> ::std::result::Result<(), ::std::string::String> {
-            if check_check(s) {
+        let check = check($req);
+        let msg = ::std::string::String::from($err_msg);
+        move |s: &str| -> ::std::result::Result<(), ::std::string::String> {
+            if check(s) {
                 Ok(())
             } else {
                 Err($err_msg.to_string())
