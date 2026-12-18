@@ -27,7 +27,7 @@ macro_rules! req {
         }
         let check_check = check($req);
         |s: &str| -> ::std::result::Result<(), ::std::string::String> {
-            if ($req)(s) {
+            if check_check(s) {
                 Ok(())
             } else {
                 Err($err_msg.to_string())
