@@ -21,7 +21,11 @@ use unicode_width::UnicodeWidthStr;
 
 #[macro_export]
 macro_rules! req {
-    ($req:expr, $err_msg:expr $(,)?) => {
+    ($req:expr, $err_msg:expr $(,)?) => {{
+        fn check<F: Fn(&str) -> bool>(f: F) -> F {
+            f
+        }
+        let check_check = check($req);
         |s: &str| -> ::std::result::Result<(), ::std::string::String> {
             if ($req)(s) {
                 Ok(())
@@ -29,7 +33,7 @@ macro_rules! req {
                 Err($err_msg.to_string())
             }
         }
-    };
+    }};
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Picture<'a> {

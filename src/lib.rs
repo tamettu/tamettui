@@ -39,6 +39,7 @@ macro_rules! inputspic_resize {
     }};
 }
 
+pub use crossterm::event::KeyCode;
 pub mod box_case;
 pub mod color;
 pub mod get_input;
