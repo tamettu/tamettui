@@ -79,36 +79,24 @@ fn main() {
                 .unwrap_or(Color::Ansi(40)),
         );
 
-    // Showcase chaining multiple `.with_require` with distinct error messages!
+    // Showcase chaining built-in helpers + custom `.with_require`!
     let mut id =
         QuestionDetail::new_typing("Please enter staff id (e.g. 001) > ", basic_text_outfit)
-            // simple check use req to tpye less code.
-            .with_require(req!(
-                |s| s.parse::<u16>().is_ok(),
-                "ID can only be numbers!"
-            ))
-            // complex check just write it like bellow:
-            .with_require(|s| {
-                if s.len() < 3 {
-                    return Err("ID is too short!".to_string());
-                } else if s.len() > 3 {
-                    return Err("ID is too long!".to_string());
-                }
-                Ok(())
-            });
+            // built-in digits check with custom error message
+            .with_require_digits_msg("ID can only be numbers!".to_string())
+            // built-in width range check (auto min/max error message)
+            .with_require_width(3..=3);
+
     let mut name = QuestionDetail::new_typing("Please enter staff name > ", basic_text_outfit)
-        .with_require(req!(
-            |n| n.trim().chars().count() != 0,
-            "Name Can't be empty!",
-        ))
+        .with_require_no_empty_msg("Name can't be empty!".to_string())
         .with_require(req!(
             |n| n.trim().parse::<f32>().is_err(),
-            "Name Can't be numbers",
+            "Name can't be numbers!",
         ));
 
-    // Showcase `.on_select` matching by option text (and receiving current MenuOutfit!)
+    // Showcase `.on_select` matching by option text
     let mut gender = QuestionDetail::new_menu(
-        "Please Choice your gender (try 'Other'!) ",
+        "Please choose your gender (try 'Other'!) ",
         MenuOutfit::witchspring_r_theme_idk(),
         &["Male", "Female", "Other", "N/A"],
     )
@@ -119,41 +107,22 @@ fn main() {
         get_input_text_bar(custom_bar, h, c, None)
     });
 
-    let mut email = QuestionDetail::new_typing("Please Enter email > ", basic_text_outfit)
-        // simple
-        .with_require(req!(|s| { s.trim().len() != 0 }, "Email can't be empty!"))
-        .with_require(req!(
-            |s| !s.chars().any(|s| !s.is_digit(10)
-                && !s.is_ascii_alphabetic()
-                && s != '@'
-                && s != '.'
-                && s != '_'),
-            "Email can only have english chars (also @ and . )"
-        ))
-        // very complex if no interest can skip this part
-        .with_require(|yee| {
-            let e_chars = yee.chars().collect::<Vec<char>>();
-            let mut ea_idx = 0;
-            let mut dot_idx = 0;
-            for e_idx in 0..e_chars.len() {
-                let curr_e = e_chars[e_idx];
-                if curr_e == '@' {
-                    if ea_idx != 0 {
-                        return Err("Email can't have multiple '@'!".into());
-                    }
-                    ea_idx = e_idx;
-                } else if curr_e == '.' {
-                    if dot_idx != 0 {
-                        return Err("Email can't have multiple '.'!".into());
-                    }
-                    dot_idx = e_idx;
-                } else if !curr_e.is_alphabetic() && curr_e != '_' {
-                    return Err("Email contains invalid characters!".into());
-                }
+    let mut email = QuestionDetail::new_typing("Please enter email > ", basic_text_outfit)
+        .with_require_no_empty_msg("Email can't be empty!".to_string())
+        .with_require(|s| {
+            let valid_chars = s
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '@' | '.' | '_'));
+            if !valid_chars {
+                return Err("Email contains invalid characters!".into());
             }
-            if ea_idx != 0
-                && dot_idx < yee.len().saturating_sub(1)
-                && ea_idx < dot_idx.saturating_sub(1)
+            if let Some((user, domain)) = s.split_once('@')
+                && !user.is_empty()
+                && !domain.contains('@')
+                && let Some((host, tld)) = domain.split_once('.')
+                && !host.is_empty()
+                && !tld.is_empty()
+                && !tld.contains('.')
             {
                 Ok(())
             } else {
@@ -169,7 +138,8 @@ fn main() {
         |s| s.is_empty() || s.parse::<u32>().is_ok(),
         "Keep it empty or enter digits only!",
     ));
-    // the actual place that start shwo the form and ask user for input
+
+    // the actual place that start show the form and ask user for input
     let staff_personal_data = if basic_text_outfit.bar_color != Color::BackgroundRgb(255, 117, 143)
     {
         inputs!(
@@ -209,7 +179,7 @@ fn main() {
         .bar_case(Some(BoxCaseOutfit::default()));
     id = id.with_empty_input().textbar_outfit(text_bar_outfit);
     name = name.with_empty_input().textbar_outfit(text_bar_outfit);
-    // Showcase `.on_select_idx` matching by index (and reusing `_outfit`!)
+    // Showcase `.on_select_idx` matching by index (capturing `menu_outfit` via `move`!)
     gender = gender
         .with_empty_input()
         .menu_outfit(menu_outfit)

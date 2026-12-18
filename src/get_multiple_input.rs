@@ -578,13 +578,55 @@ impl<'a> QuestionDetail<'a> {
     pub fn with_require_digits(self) -> Self {
         self.with_require_digits_msg("Input can only be digits".into())
     }
-    pub fn with_require_width_msg<R: RangeBounds<usize> + 'a>(
+    pub fn with_require_range_msg<R: RangeBounds<usize> + 'a>(
         self,
         range: R,
         err_msg: String,
     ) -> Self {
-        self.with_require(req!(move |s| range.contains(&s.trim().width()), err_msg))
+        self.with_require(req!(
+            move |s| s.trim().parse::<usize>().is_ok_and(|i| range.contains(&i)),
+            err_msg
+        ))
     }
+    pub fn with_require_range<R: RangeBounds<usize> + 'a>(self, range: R) -> Self {
+        self.with_require(move |s| {
+            let Ok(s_num) = s.trim().parse::<usize>() else {
+                return Err("Input must be a valid number!".into());
+            };
+            if range.contains(&s_num) {
+                return Ok(());
+            }
+            let range_min = match range.start_bound() {
+                Bound::Included(&n) => n,
+                Bound::Excluded(&n) => n + 1,
+                _ => 0,
+            };
+            let range_max = match range.end_bound() {
+                Bound::Included(&n) => n,
+                Bound::Excluded(&n) => n + 1,
+                _ => 0,
+            };
+            let message = match s_num {
+                a if a < range_min => {
+                    format!("Input: {a} is smaller than min range {range_min}")
+                }
+                a if range_max != 0 && a > range_max => {
+                    format!("Input: {a} is larger than max range {range_max}")
+                }
+                _ => format!("Invaild input. Might be the program problem."),
+            };
+            Err(message)
+        })
+    }
+    pub fn with_require_width_msg<R: RangeBounds<usize> + 'a>(
+        self,
+        range: R,
+        err_msg: impl Into<String>,
+    ) -> Self {
+        let msg = err_msg.into();
+        self.with_require(req!(move |s| range.contains(&s.trim().width()), msg))
+    }
+
     pub fn with_require_width<R: RangeBounds<usize> + 'a>(self, range: R) -> Self {
         self.with_require(move |s| {
             let text_width = s.trim().width();

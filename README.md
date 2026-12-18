@@ -62,15 +62,15 @@ if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme col
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar,
-    inputs, req,
+    inputs,
 };
 
 let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
 let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
 let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
-    .with_require(req!(|s| !s.is_empty(), "ID can't be empty!"))
-    .with_require(req!(|s| s.parse::<i16>().is_ok(), "Invalid ID!"));
+    .with_require_no_empty_msg("ID can't be empty!")
+    .with_require_digits_msg("Invalid ID!");
 
 let mut gender = QuestionDetail::new_menu(
     "Gender > ",
@@ -143,6 +143,14 @@ for something like ime idk you think how to use it yourselves.
     
   - `on_select` / `on_select_idx`: a fn inside `QuestionDetail::new_menu(...)` that can config by user and run it when it match the specific option (by text or index). like gender if selected `"Other"` user can config `on_select`
     to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
+
+  - Built-in validation helpers (`QuestionDetail`):
+    * `with_require_no_empty()` / `with_require_no_empty_msg(msg)`: reject empty input.
+    * `with_require_digits()` / `with_require_digits_msg(msg)`: reject non ASCII digits input (`0-9`).
+    * `with_require_range(range)` / `with_require_range_msg(range, msg)`: reject out of range input.
+    * `with_require_width(range)` / `with_require_width_msg(range, msg)`: reject out of max text count input.
+    * `with_require(closure)` & `req!(cond, msg)`: for custom validation rules (supports capturing variables via `move`).
+
 ## box_case_outfit
   - `BoxCaseOutfit`:
     * provide a box case for both MenuOutfit and TextBarOutfit
