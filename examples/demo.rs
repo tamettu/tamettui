@@ -112,7 +112,7 @@ fn main() {
         MenuOutfit::witchspring_r_theme_idk(),
         &["Male", "Female", "Other", "N/A"],
     )
-    .on_select("Other", |h, c, _outfit| {
+    .on_select("Other", |h, c| {
         let custom_bar = TextBarOutfit::default()
             .bar_length(14)
             .bar_case(Some(BoxCaseOutfit::double_lines()));
@@ -213,11 +213,11 @@ fn main() {
     gender = gender
         .with_empty_input()
         .menu_outfit(menu_outfit)
-        .on_select_idx(2, |h, c, outfit| {
+        .on_select_idx(2, move |h, c| {
             let custom_bar = TextBarOutfit::default()
                 .bar_length(14)
                 .bar_case(Some(BoxCaseOutfit::double_lines()))
-                .bar_color(outfit.highlight_color);
+                .bar_color(menu_outfit.highlight_color);
             get_input_text_bar(custom_bar, h, c, None)
         });
     email = email.with_empty_input().textbar_outfit(text_bar_outfit);
