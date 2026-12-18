@@ -10,6 +10,7 @@ use crate::get_multiple_input::MenuOptionIdxOrText::Text;
 use crate::menu::{MenuOutfit, menu};
 use crate::{get_input::get_key, get_multiple_input::MenuOptionIdxOrText::Idx};
 use crossterm::{event::KeyCode, terminal};
+use std::rc::Rc;
 use std::{
     borrow::Cow,
     collections::VecDeque,
@@ -22,8 +23,7 @@ use unicode_width::UnicodeWidthStr;
 macro_rules! req {
     ($req:expr, $err_msg:expr $(,)?) => {
         |s: &str| -> ::std::result::Result<(), ::std::string::String> {
-            let check: fn(&str) -> bool = $req;
-            if check(s) {
+            if ($req)(s) {
                 Ok(())
             } else {
                 Err($err_msg.to_string())
@@ -81,22 +81,38 @@ enum MenuOptionIdxOrText<'a> {
     Idx(usize),
     Text(&'a str),
 }
-#[derive(Debug, Clone, Hash)]
+#[derive(Clone)]
 struct SpecialOptionCallFn<'a> {
     option: MenuOptionIdxOrText<'a>,
-    call_when_match: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
+    call_when_match: Rc<dyn Fn(u16, u16) -> EnterResult<String> + 'a>,
 }
-#[derive(Debug, Clone, Hash)]
+impl fmt::Debug for SpecialOptionCallFn<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SpecialOptionCallFn")
+            .field("option", &self.option)
+            .field("call_when_match", &"<closure>")
+            .finish()
+    }
+}
+#[derive(Debug, Clone)]
 struct MultipleChoiceDetail<'a> {
     menu_title: &'a str,
     menu_outfit: MenuOutfit<'a>,
     choices: &'a [&'a str],
     special_options: Vec<SpecialOptionCallFn<'a>>,
 }
-#[derive(Debug, Clone, Hash)]
+#[derive(Clone)]
 struct TypingDetail<'a> {
     textbar_outfit: TextBarOutfit<'a>,
-    requires: Vec<fn(&str) -> Result<(), String>>,
+    requires: Vec<Rc<dyn Fn(&str) -> Result<(), String> + 'a>>,
+}
+impl fmt::Debug for TypingDetail<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TypingDetial")
+            .field("text_bar_outfit", &self.textbar_outfit)
+            .field("requires_count", &self.requires.len())
+            .finish()
+    }
 }
 impl<'a> TypingDetail<'a> {
     fn get_first_err(&self, input: &str) -> Option<String> {
@@ -108,7 +124,7 @@ impl<'a> TypingDetail<'a> {
         None
     }
 }
-#[derive(Debug, Clone, Hash)]
+#[derive(Debug, Clone)]
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
@@ -151,13 +167,13 @@ impl<'a> QuestionDetail<'a> {
             mc_data.menu_title,
         )
         .and_then(|idx| {
-            for special_option in mc_data.special_options.clone() {
+            for special_option in &mc_data.special_options {
                 let is_match = match special_option.option {
                     Idx(opt_idx) => opt_idx == idx,
                     Text(opt) => opt == mc_data.choices[idx],
                 };
                 if is_match {
-                    return (special_option.call_when_match)(h, c, &mc_data.menu_outfit);
+                    return (special_option.call_when_match)(h, c);
                 }
             }
             OkEnter(mc_data.choices[idx].into())
@@ -386,6 +402,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     max_width: u16,
     menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
+    let this_menu_outfit = menu_outfit.max_choices_per_page(max_height / 2);
     let one_page_questions_range =
         get_page_option_range_if_too_long(all_questions, max_height, max_width);
     if one_page_questions_range.len() <= 1 {
@@ -413,7 +430,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
         print!("\x1b[?1049h\x1b[2J");
         let _ = stdout().flush();
         let option = menu(
-            menu_outfit,
+            this_menu_outfit,
             &options,
             1,
             1,
@@ -529,9 +546,12 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn with_require(mut self, require: fn(&str) -> Result<(), String>) -> Self {
+    pub fn with_require<F>(mut self, require: F) -> Self
+    where
+        F: Fn(&str) -> Result<(), String> + 'a,
+    {
         if let Typing(typ) = &mut self.enter_require {
-            typ.requires.push(require);
+            typ.requires.push(Rc::new(require));
         }
         self
     }
@@ -557,28 +577,26 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn on_select(
-        mut self,
-        option: &'a str,
-        action: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
-    ) -> Self {
+    pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
+    where
+        F: Fn(u16, u16) -> EnterResult<String> + 'a,
+    {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
                 option: Text(option),
-                call_when_match: action,
+                call_when_match: Rc::new(action),
             });
         }
         self
     }
-    pub fn on_select_idx(
-        mut self,
-        idx: usize,
-        action: fn(u16, u16, &MenuOutfit<'a>) -> EnterResult<String>,
-    ) -> Self {
+    pub fn on_select_idx<F>(mut self, idx: usize, action: F) -> Self
+    where
+        F: Fn(u16, u16) -> EnterResult<String> + 'a,
+    {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
                 option: Idx(idx),
-                call_when_match: action,
+                call_when_match: Rc::new(action),
             });
         }
         self
