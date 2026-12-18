@@ -10,6 +10,8 @@ use crate::get_multiple_input::MenuOptionIdxOrText::Text;
 use crate::menu::{MenuOutfit, menu};
 use crate::{get_input::get_key, get_multiple_input::MenuOptionIdxOrText::Idx};
 use crossterm::{event::KeyCode, terminal};
+use std::ops::Bound;
+use std::ops::RangeBounds;
 use std::rc::Rc;
 use std::{
     borrow::Cow,
@@ -28,11 +30,7 @@ macro_rules! req {
         let check = check($req);
         let msg = ::std::string::String::from($err_msg);
         move |s: &str| -> ::std::result::Result<(), ::std::string::String> {
-            if check(s) {
-                Ok(())
-            } else {
-                Err($err_msg.to_string())
-            }
+            if check(s) { Ok(()) } else { Err(msg.clone()) }
         }
     }};
 }
@@ -202,7 +200,7 @@ impl<'a> QuestionDetail<'a> {
         self.curr_input = String::new()
     }
     pub fn answer(&self) -> &str {
-        &self.curr_input
+        &self.curr_input.trim()
     }
 }
 fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
@@ -551,6 +549,14 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
+    pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
+        let enter_require = EnterRequire::new_typing(textbar_outfit);
+        QuestionDetail {
+            enter_require,
+            hint: Cow::Borrowed(hint),
+            curr_input: String::new(),
+        }
+    }
     pub fn with_require<F>(mut self, require: F) -> Self
     where
         F: Fn(&str) -> Result<(), String> + 'a,
@@ -560,13 +566,55 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
-    pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
-        let enter_require = EnterRequire::new_typing(textbar_outfit);
-        QuestionDetail {
-            enter_require,
-            hint: Cow::Borrowed(hint),
-            curr_input: String::new(),
-        }
+    pub fn with_require_no_empty_msg(self, err_msg: String) -> Self {
+        self.with_require(req!(|s| !s.trim().is_empty(), err_msg))
+    }
+    pub fn with_require_no_empty(self) -> Self {
+        self.with_require_no_empty_msg("Input cannot be empty".into())
+    }
+    pub fn with_require_digits_msg(self, err_msg: String) -> Self {
+        self.with_require(req!(|s| s.chars().all(|s| s.is_ascii_digit()), err_msg))
+    }
+    pub fn with_require_digits(self) -> Self {
+        self.with_require_digits_msg("Input can only be digits".into())
+    }
+    pub fn with_require_width_msg<R: RangeBounds<usize> + 'a>(
+        self,
+        range: R,
+        err_msg: String,
+    ) -> Self {
+        self.with_require(req!(move |s| range.contains(&s.trim().width()), err_msg))
+    }
+    pub fn with_require_width<R: RangeBounds<usize> + 'a>(self, range: R) -> Self {
+        self.with_require(move |s| {
+            let text_width = s.trim().width();
+            if range.contains(&text_width) {
+                return Ok(());
+            }
+            let range_min = match range.start_bound() {
+                Bound::Included(&n) => n,
+                Bound::Excluded(&n) => n + 1,
+                Bound::Unbounded => 0,
+            };
+            let range_max = match range.end_bound() {
+                Bound::Included(&n) => Some(n),
+                Bound::Excluded(&n) => Some(n.saturating_sub(1)),
+                Bound::Unbounded => None,
+            };
+            let message = match text_width {
+                w if w < range_min => {
+                    format!("Input width ({w}) is smaller than minimum ({range_min})")
+                }
+                w if range_max.is_some_and(|max| w > max) => {
+                    format!(
+                        "Input width ({w}) is larger than maximum ({})",
+                        range_max.unwrap()
+                    )
+                }
+                _ => "Invalid input width.".to_string(),
+            };
+            Err(message)
+        })
     }
 }
 impl<'a> QuestionDetail<'a> {
