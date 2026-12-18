@@ -82,11 +82,11 @@ fn main() {
         match preview_and_decide(&custom_outfit) {
             PreviewAction::Save => {
                 save_theme_flow(&custom_outfit);
-                all_questions.iter_mut().for_each(|q| q.clear_curr_input());
+                all_questions.iter_mut().for_each(|q| q.clear());
             }
             PreviewAction::EditCurrent => continue,
             PreviewAction::Discard => {
-                all_questions.iter_mut().for_each(|q| q.clear_curr_input());
+                all_questions.iter_mut().for_each(|q| q.clear());
             }
         }
     }

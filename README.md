@@ -62,35 +62,30 @@ if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme col
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar,
-    inputs,
+    inputs, req,
 };
 
 let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
 let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
 
 let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
-    .with_require(|s| {
-        if s.is_empty() {
-            Err("ID can't be empty!".into())
-        } else if s.parse::<i16>().is_err() {
-            Err("Invalid ID!".into())
-        } else {
-            Ok(())
-        }
-    });
+    .with_require(req!(|s| !s.is_empty(), "ID can't be empty!"))
+    .with_require(req!(|s| s.parse::<i16>().is_ok(), "Invalid ID!"));
+
 let mut gender = QuestionDetail::new_menu(
     "Gender > ",
     menu_outfit,
     &["Male", "Female", "Other", "N/A"],
 )
-.on_select("Other", |h, c, _outfit| {
+.on_select("Other", |h, c| {
     let bar = TextBarOutfit::default()
         .bar_length(14)
         .bar_case(Some(BoxCaseOutfit::double_lines()));
     get_input_text_bar(bar, h, c, None)
 });
+
 if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc, id, gender) {
-    println!("Submitted: {id}, {gender}");
+    println!("Submitted: {}, {}", id.answer(), gender.answer());
 }
 ```
 
@@ -139,13 +134,14 @@ for something like ime idk you think how to use it yourselves.
   - `inputs_resize`,`inputspic_resize`: same as above la, you know ga la.
     but this time is call `get_multiple_fixed_size` and its picture version.
     
-  - `QuestionDetail::clear_curr_input`:
+  - `QuestionDetail::clear`:
     * remove curr_input when maybe you want to ues same
-    * suppoet chain method like `id = id.with_empty_input().hint("Please Enter your ID");``
-    * or `let gender = QuestionDetail::new_menu(bababa).on_select(bababa, bababa);``
-question but dont need to old ans. very useful ga, try it try it. also send me star pls.
-
-    - `on_select` / `on_select_idx`: a fn inside `QuestionDetail::new_menu(...)` that can config by user and run it when it match the specific option (by text or index). like gender if selected `"Other"` user can config `on_select`
+    * suppoet chain method like `id = id.with_empty_input().hint("Please Enter your ID");`
+    * or `let gender = QuestionDetail::new_menu(bababa).on_select(bababa, bababa);` question but dont need to old ans. very useful ga, try it try it. also send me star pls.
+  - `QuestionDetail::answer`:
+    * return `&str` of the user's submitted input.
+    
+  - `on_select` / `on_select_idx`: a fn inside `QuestionDetail::new_menu(...)` that can config by user and run it when it match the specific option (by text or index). like gender if selected `"Other"` user can config `on_select`
     to summon a textbar to let them enter their gender. (lets get sticky.... rusty)
 ## box_case_outfit
   - `BoxCaseOutfit`:
