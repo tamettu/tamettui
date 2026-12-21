@@ -21,19 +21,6 @@ use std::{
 };
 use unicode_width::UnicodeWidthStr;
 
-#[macro_export]
-macro_rules! req {
-    ($req:expr, $err_msg:expr $(,)?) => {{
-        fn check<F: Fn(&str) -> bool>(f: F) -> F {
-            f
-        }
-        let check = check($req);
-        let msg = ::std::string::String::from($err_msg);
-        move |s: &str| -> ::std::result::Result<(), ::std::string::String> {
-            if check(s) { Ok(()) } else { Err(msg.clone()) }
-        }
-    }};
-}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Picture<'a> {
     png_base64: &'a str,
@@ -131,6 +118,22 @@ impl<'a> TypingDetail<'a> {
 enum EnterRequire<'a> {
     Typing(TypingDetail<'a>),
     MultipleChoice(MultipleChoiceDetail<'a>),
+}
+impl<'a> EnterRequire<'a> {
+    fn new_typing(textbar_outfit: TextBarOutfit<'a>) -> Self {
+        EnterRequire::Typing(TypingDetail {
+            textbar_outfit,
+            requires: Vec::new(),
+        })
+    }
+    fn new_menu(menu_title: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
+        EnterRequire::MultipleChoice(MultipleChoiceDetail {
+            menu_outfit,
+            choices,
+            menu_title,
+            special_options: Vec::new(),
+        })
+    }
 }
 #[derive(Debug, Clone)]
 pub struct QuestionDetail<'a> {
@@ -526,22 +529,6 @@ pub fn get_multiple_input_picture_fixed_size(
 }
 
 // Question Detial Create stuffs
-impl<'a> EnterRequire<'a> {
-    fn new_typing(textbar_outfit: TextBarOutfit<'a>) -> Self {
-        EnterRequire::Typing(TypingDetail {
-            textbar_outfit,
-            requires: Vec::new(),
-        })
-    }
-    fn new_menu(menu_title: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
-        EnterRequire::MultipleChoice(MultipleChoiceDetail {
-            menu_outfit,
-            choices,
-            menu_title,
-            special_options: Vec::new(),
-        })
-    }
-}
 impl<'a> QuestionDetail<'a> {
     pub fn textbar_outfit(mut self, textbar_outfit: TextBarOutfit<'a>) -> Self {
         if let Typing(typ) = &mut self.enter_require {

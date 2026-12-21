@@ -131,7 +131,7 @@ for something like ime idk you think how to use it yourselves.
   - `inputs!`,`inputspic`,: a macro that provides an easier API to call both
     `get_multiple_input` and `get_multiple_input_picture`
 
-  - `inputs_resize`,`inputspic_resize`: same as above la, you know ga la.
+  - `inputs_fixed`,`inputspic_fixed`: same as above la, you know ga la.
     but this time is call `get_multiple_fixed_size` and its picture version.
     
   - `QuestionDetail::clear`:
