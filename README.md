@@ -26,3 +26,67 @@ provides some simple tools for TUI apps.
 ![Menu](https://github.com/tamettu/tamettui/blob/main/show_things/show_menu.gif?raw=true)
 ## Demo Video (v0.5.0)
 ![demo](https://github.com/tamettu/tamettui/blob/main/show_things/show_demo.gif?raw=true)
+
+# Code example
+## 1. Input like using python:
+```rust
+use tamettui::get_input;
+
+let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
+println!("Hello, {name}!");
+```
+
+## 2. Easy to edit text bar:
+```rust
+use tamettui::{BoxCaseOutfit, EnterResult, TextBarOutfit, get_input_text_bar};
+
+let outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
+if let EnterResult::OkEnter(age) = get_input_text_bar(outfit, 2, 2, None) {
+    println!("Age: {age}");
+}
+```
+
+## 3. Fixed menu (built-in theme):
+```rust
+use tamettui::{EnterResult, MenuOutfit, menu};
+
+let outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+let colors = ["pink", "white", "black", "blue"];
+if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme color:") {
+    println!("Selected: {}", colors[idx]);
+}
+```
+
+## 4. Multiple inputs with follow-up:
+```rust
+use crossterm::event::KeyCode;
+use tamettui::{
+    BoxCaseOutfit, EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar,
+    inputs,
+};
+
+let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
+let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+
+let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
+    .with_require_no_empty_msg("ID can't be empty!")
+    .with_require_digits_msg("Invalid ID!");
+
+let mut gender = QuestionDetail::new_menu(
+    "Gender > ",
+    menu_outfit,
+    &["Male", "Female", "Other", "N/A"],
+)
+.on_select("Other", |h, c| {
+    let bar = TextBarOutfit::default()
+        .bar_length(14)
+        .bar_case(Some(BoxCaseOutfit::double_lines()));
+    get_input_text_bar(bar, h, c, None)
+});
+
+if let EnterResult::OkEnter(()) = inputs!(KeyCode::Esc, id, gender) {
+    println!("Submitted: {}, {}", id.answer(), gender.answer());
+}
+```
+
+> - Click [Here](examples/demo.rs) for more examples.
