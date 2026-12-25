@@ -1,25 +1,55 @@
 use crate::EnterResult::OkEnter;
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::{EnterResult, RawGuard, get_key};
+use crate::{EnterResult, Guard, RawGuard, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
 use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
+/// Defines the menu look for [`menu`].
+///
+/// # Examples
+///
+/// ```no_run
+/// use tamettu::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+///
+/// let menu_outfit = MenuOutfit::default();
+/// let options = ["apple","orange","raspberry"];
+/// let result = menu(menu_outfit,
+///     &options,
+///     10,
+///     10,
+///     "Please select a fruit");
+/// match result {
+///    OkEnter(opt) => println!("User selected {opt}!"),
+///    Quit => println!("User Quit"),
+///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
+/// }
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MenuOutfit<'a> {
+    /// boundary characters for the menu box
     pub box_case: BoxCaseOutfit<'a>,
+    /// color of the [`box_case`]
     pub case_color: Color,
+    /// color of the background of the text that is chosen
     pub highlight_color: Color,
+    /// color of the text that isn't chosen
     pub text_color: Color,
+    /// color of the background of the text
     pub text_case_color: Color,
+    /// maximum number of the options per page
     pub max_choices_per_page: u16,
+    /// minimum width of the menu
     pub min_width: u16,
+    /// exit key of the menu
     pub quit_key: KeyCode,
+    /// cursor character of the menu
     pub cursor: &'a str,
 }
 impl Default for MenuOutfit<'_> {
+    /// borning theme, dont use it
     fn default() -> Self {
         Self {
             box_case: BoxCaseOutfit::default(),
@@ -158,6 +188,26 @@ impl<'a> MenuOutfit<'a> {
         let _ = stdout().flush();
     }
 }
+/// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
+///
+/// # Examples
+///
+/// ```no_run
+/// use tamettu::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+///
+/// let menu_outfit = MenuOutfit::default();
+/// let options = ["apple","orange","raspberry"];
+/// let result = menu(menu_outfit,
+///     &options,
+///     10,
+///     10,
+///     "Please select a fruit");
+/// match result {
+///    OkEnter(opt) => println!("User selected {opt}!"),
+///    Quit => println!("User Quit"),
+///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
+/// }
+/// ```
 pub fn menu(
     menu_outfit: MenuOutfit,
     options: &[&str],
@@ -167,6 +217,12 @@ pub fn menu(
 ) -> EnterResult<usize> {
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
+    let _close_7_guard = Guard::new(|| {
+        print!("\x1b[?7h");
+        let _ = stdout().flush();
+    });
+    print!("\x1b[?7l");
+    let _ = stdout().flush();
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
         );
@@ -244,7 +300,8 @@ pub fn menu(
 
 // menu outfit
 impl MenuOutfit<'static> {
-    pub fn buffed_the_one_you_see_in_demo() -> Self {
+    /// HI-CHEW Sours Pineapple theme
+    pub fn pineapple() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 209, 102),
@@ -257,8 +314,10 @@ impl MenuOutfit<'static> {
             cursor: "❥",
         }
     }
-
-    pub fn hacker_green_blind_your_eyes() -> Self {
+    /// extreme green theme.
+    /// kinda like `the matrix` movie theme.
+    /// extreme harmful for eyes
+    pub fn hacker_green() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(0, 255, 65),
@@ -271,8 +330,8 @@ impl MenuOutfit<'static> {
             cursor: ">",
         }
     }
-
-    pub fn idk_kinda_like_batman() -> Self {
+    /// kinda like batman, kinda like black panther. idk, dark purple + punchy yellow
+    pub fn batman() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(138, 43, 226),
@@ -285,8 +344,8 @@ impl MenuOutfit<'static> {
             cursor: "᯼ ",
         }
     }
-
-    pub fn simple_macos_or_web_theme() -> Self {
+    /// looks like something that businesses love. or the win11 anime girl
+    pub fn bank() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::apple_theme_no_glass(),
             case_color: Color::FrontRgb(100, 210, 255),
@@ -299,8 +358,8 @@ impl MenuOutfit<'static> {
             cursor: "›",
         }
     }
-
-    pub fn jurassic_park_ga_ga_ga() -> Self {
+    /// looks like the handsome character `Nanami` from jjk.
+    pub fn jjk_fans_husband() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::all_right(),
             case_color: Color::FrontRgb(255, 179, 0),
@@ -313,8 +372,8 @@ impl MenuOutfit<'static> {
             cursor: "⏵",
         }
     }
-
-    pub fn night_city_theme_holy_cyber_punk() -> Self {
+    /// cyberpunk neon city with a Monster Ultra Rosá
+    pub fn night_city() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(0, 245, 255),
@@ -327,8 +386,8 @@ impl MenuOutfit<'static> {
             cursor: "\u{f06d5}",
         }
     }
-
-    pub fn cyberpsychosis_theme_holy_cyber_punk_2077_again() -> Self {
+    /// cyberpsychosis or Yuno Gasai theme idk, just dangerous feeling
+    pub fn yuno_gasai() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 42, 109),
@@ -341,8 +400,8 @@ impl MenuOutfit<'static> {
             cursor: "☣",
         }
     }
-
-    pub fn holy_sweet_and_cute_but_kinda_light_idk_hurt_my_eyes() -> Self {
+    /// McDonald's strawberry milkshake theme
+    pub fn sweet_pink() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 143, 171),
@@ -355,8 +414,8 @@ impl MenuOutfit<'static> {
             cursor: "♡",
         }
     }
-
-    pub fn mint_theme_very_good_ah_i_think() -> Self {
+    /// yea it basically Mint Chocolate Chip or im color blind
+    pub fn mint_chocolate() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(100, 223, 223),
@@ -369,8 +428,8 @@ impl MenuOutfit<'static> {
             cursor: "✿ ",
         }
     }
-
-    pub fn mint_but_darker_i_like_it() -> Self {
+    /// yea mint_chocolate theme but darker
+    pub fn mint_but_darker() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(114, 239, 221),
@@ -383,8 +442,8 @@ impl MenuOutfit<'static> {
             cursor: "✿",
         }
     }
-
-    pub fn blue_femboy_theme_yeah() -> Self {
+    /// yeah, soft soft pink blue femboy theme
+    pub fn himalayan_salt() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(255, 158, 197),
@@ -397,8 +456,8 @@ impl MenuOutfit<'static> {
             cursor: "🎀",
         }
     }
-
-    pub fn witchspring_r_theme_idk() -> Self {
+    /// PIEBERRY PIEBERRY PIEBERRY
+    pub fn witchspring_r() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 143, 171),
@@ -411,8 +470,8 @@ impl MenuOutfit<'static> {
             cursor: "🥧🍓",
         }
     }
-
-    pub fn arcane_magic_theme_wow() -> Self {
+    /// idk, dark yellow case + lighting blue text + dark blue text case
+    pub fn forbidden_n_arcanus() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(255, 214, 10),
@@ -425,8 +484,8 @@ impl MenuOutfit<'static> {
             cursor: "✨",
         }
     }
-
-    pub fn ocean_simple_theme() -> Self {
+    /// Low Cortisol Song theme
+    pub fn ocean_simple() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(72, 149, 239),
@@ -439,8 +498,8 @@ impl MenuOutfit<'static> {
             cursor: "▶",
         }
     }
-
-    pub fn forse_theme_save_eyes_ah() -> Self {
+    /// My fav one
+    pub fn forest() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::all_right(),
             case_color: Color::FrontRgb(82, 183, 136),
@@ -453,8 +512,8 @@ impl MenuOutfit<'static> {
             cursor: "•",
         }
     }
-
-    pub fn high_contrast_theme_most_user_friendly_ho_ho_ho() -> Self {
+    /// most user friendly ho ho ho
+    pub fn high_contrast() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(255, 255, 255),
@@ -467,8 +526,8 @@ impl MenuOutfit<'static> {
             cursor: "➤",
         }
     }
-
-    pub fn old_ahh_theme_orz() -> Self {
+    /// ugly one
+    pub fn ork() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::classic(),
             case_color: Color::FrontRgb(212, 163, 115),
@@ -481,8 +540,8 @@ impl MenuOutfit<'static> {
             cursor: ">",
         }
     }
-
-    pub fn tick_tock_tick_tock_romeo_is_on_the_clock_theme() -> Self {
+    /// `tick tock tick tock romeo is on the clock` theme
+    pub fn peak_game_theme() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::double_lines(),
             case_color: Color::FrontRgb(212, 175, 55),
@@ -495,8 +554,8 @@ impl MenuOutfit<'static> {
             cursor: "🗡 ",
         }
     }
-
-    pub fn sophia_butterfly_theme_holy_beautiful_character_ah() -> Self {
+    /// peak game peak character theme
+    pub fn sophia_butterfly() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::default(),
             case_color: Color::FrontRgb(72, 202, 228),
@@ -509,7 +568,8 @@ impl MenuOutfit<'static> {
             cursor: "🦋",
         }
     }
-    pub fn holy_this_is_exactly_waht_i_mean_cyber_punk_2077_theme() -> Self {
+    /// no lie really exactly cyberpunk 2077 theme
+    pub fn cyberpunk_2077() -> Self {
         MenuOutfit {
             box_case: BoxCaseOutfit::thick(),
             case_color: Color::FrontRgb(111, 20, 30),

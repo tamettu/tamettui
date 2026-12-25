@@ -3,7 +3,7 @@ use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_resize, menu, req,
+    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed, menu, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -45,7 +45,7 @@ fn main() {
 
     // avoid user typo (now with built-in theme showcase!)
     println!("\x1b[?1049h\x1b[?25l\x1b[2J");
-    let bar_color_menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+    let bar_color_menu_outfit = MenuOutfit::sophia_butterfly();
     let text_bar_colors = vec!["pink", "white", "black", "blue"];
     let text_bar_colors_val = vec![
         Color::BackgroundRgb(255, 117, 143),
@@ -97,7 +97,7 @@ fn main() {
     // Showcase `.on_select` matching by option text
     let mut gender = QuestionDetail::new_menu(
         "Please choose your gender (try 'Other'!) ",
-        MenuOutfit::witchspring_r_theme_idk(),
+        MenuOutfit::witchspring_r(),
         &["Male", "Female", "Other", "N/A"],
     )
     .on_select("Other", |h, c| {
@@ -171,7 +171,7 @@ fn main() {
     }
 
     // ask multiple question but in small screen (h = 7, c = 20)
-    let menu_outfit = MenuOutfit::buffed_the_one_you_see_in_demo();
+    let menu_outfit = MenuOutfit::pineapple();
     let text_bar_outfit = TextBarOutfit::default()
         .text_color(Color::Ansi(7))
         .bar_color(Color::BackgroundRgb(220, 100, 31))
@@ -194,7 +194,7 @@ fn main() {
     emergency_contact_phone_number = emergency_contact_phone_number
         .with_empty_input()
         .textbar_outfit(text_bar_outfit);
-    inputspic_resize!(
+    inputspic_fixed!(
         KeyCode::Esc,
         &pic,
         7,

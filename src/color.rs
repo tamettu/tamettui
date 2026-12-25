@@ -1,5 +1,7 @@
+/// Defines the color for [`TextBarOutfit`] and [`MenuOutfit`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Color {
+    /// Raw ANSI SGR color code
     Ansi(u8),
     Front256(u8),
     Background256(u8),

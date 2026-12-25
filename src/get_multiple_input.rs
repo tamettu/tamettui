@@ -2,6 +2,7 @@ use crate::EnterResult;
 use crate::EnterResult::InvalidEnter;
 use crate::EnterResult::OkEnter;
 use crate::EnterResult::Quit;
+use crate::Guard;
 use crate::RawGuard;
 use crate::get_input::TextBarOutfit;
 use crate::get_input::get_input_text_bar;
@@ -21,6 +22,7 @@ use std::{
 };
 use unicode_width::UnicodeWidthStr;
 
+/// Defines the picture for [`get_multiple_input`] / [`inputspic!`] / [`inputspic_fixed!`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Picture<'a> {
     png_base64: &'a str,
@@ -29,6 +31,12 @@ pub struct Picture<'a> {
     size: u16,
 }
 impl<'a> Picture<'a> {
+    /// Creates a new [`Picture`].
+    ///
+    /// * png_base64 = `base64 -w 0 picture.png`,
+    /// * h = the y coordinate of the picture in the terminal
+    /// * c = the x coordinate of the picture in the terminal
+    /// * size = the size of the picture
     pub fn new(png_base64: &'a str, h: u16, c: u16, size: u16) -> Self {
         Picture {
             png_base64,
@@ -135,9 +143,14 @@ impl<'a> EnterRequire<'a> {
         })
     }
 }
+/// Defines question for [`get_multiple_input_base`] -- Implements [`std::fmt::Display`] to format the answer.
+///
+/// * Create a Text input question: [`QuestionDetail::new_typing`]
+/// * Create a Multiple-choice question: [`QuestionDetail::new_menu`]
 #[derive(Debug, Clone)]
 pub struct QuestionDetail<'a> {
     enter_require: EnterRequire<'a>,
+    /// Prompt of the question shown to the user
     pub hint: Cow<'a, str>,
     curr_input: String,
 }
@@ -148,10 +161,23 @@ impl fmt::Display for QuestionDetail<'_> {
 }
 
 impl<'a> QuestionDetail<'a> {
-    pub fn hint(mut self, hint: &'a str) -> Self {
-        self.hint = Cow::Borrowed(hint);
+    /// Changes the hint of the question
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use tamettui::{TextBarOutfit, QuestionDetail};
+    ///
+    /// let tbo = TextBarOutfit::default();
+    /// let question = QuestionDetail::new_typing("> ", tbo);
+    /// // do something ...
+    /// let question = question.hint("Please Enter Something > ");
+    /// ```
+    pub fn hint<S: Into<Cow<'a, str>>>(mut self, hint: S) -> Self {
+        self.hint = hint.into();
         self
     }
+    /// Return Self without old user input
     pub fn with_empty_input(mut self) -> Self {
         self.curr_input.clear();
         self
@@ -185,6 +211,10 @@ impl<'a> QuestionDetail<'a> {
             OkEnter(mc_data.choices[idx].into())
         })
     }
+    /// Reads and validates user input at `(h, c)`, storing the valid answer
+    ///
+    /// * h = the y coordinate of the input box in the terminal
+    /// * c = the x coordinate of the input box in the terminal
     pub fn get_input(&mut self, h: u16, c: u16) -> EnterResult<()> {
         let result = match &self.enter_require {
             EnterRequire::Typing(a) => self.get_typing(a, h, c),
@@ -199,9 +229,11 @@ impl<'a> QuestionDetail<'a> {
             InvalidEnter(msg) => InvalidEnter(msg),
         }
     }
+    /// clear user old input
     pub fn clear(&mut self) {
-        self.curr_input = String::new()
+        self.curr_input.clear()
     }
+    /// get user answer
     pub fn answer(&self) -> &str {
         &self.curr_input.trim()
     }
@@ -221,6 +253,10 @@ fn get_multiple_input_base<F: Fn()>(
     quit_key: KeyCode,
 ) -> EnterResult<()> {
     let _rg = RawGuard::new();
+    let _layer_guard = Guard::new(|| {
+        print!("\x1b[?1049l\x1b[?7h");
+        let _ = stdout().flush();
+    });
     let max_idx = all_questions.len();
     let mut is_all_pass = get_all_is_pass(all_questions);
     let mut curr_idx = 0;
@@ -253,16 +289,19 @@ fn get_multiple_input_base<F: Fn()>(
         })
         .collect();
     let finish_h = curr_height;
+    println!("\x1b[?1049h\x1b[?25l\x1b[?7l");
+    let mut text_buff = String::new();
     loop {
         let _ = terminal::enable_raw_mode();
-        let mut full_text_of_hints = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[?7l".to_string();
+        text_buff.clear();
+        text_buff.push_str("\x1b[2J");
         all_questions
             .iter()
             .enumerate()
             .for_each(|(idx, question)| {
                 let hint = &question.hint;
                 let user_input = &question.curr_input;
-                full_text_of_hints.push_str(&format!(
+                text_buff.push_str(&format!(
                     "\x1b[{};1H\x1b[{}m{}. {hint}{}\x1b[0m\x1b[7h",
                     hints_real_h[idx],
                     if curr_idx == idx { 1 } else { 90 },
@@ -270,7 +309,7 @@ fn get_multiple_input_base<F: Fn()>(
                     user_input,
                 ))
             });
-        full_text_of_hints.push_str(&format!(
+        text_buff.push_str(&format!(
             "\x1b[{};1H\x1b[{}mFinish\x1b[0m
             \x1b[90m\x1b[2m
             \r[a / d]:left/right [w/s]:up/down
@@ -280,13 +319,12 @@ fn get_multiple_input_base<F: Fn()>(
             if curr_idx == max_idx { 1 } else { 90 },
             quit_key,
         ));
-        print!("{full_text_of_hints}");
+        print!("{text_buff}");
         show_img();
         let _ = stdout().flush();
         match get_key() {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
-                    println!("\x1b[?1049l");
                     return Quit;
                 }
                 key if key == KeyCode::Enter => {
@@ -297,8 +335,6 @@ fn get_multiple_input_base<F: Fn()>(
                             .filter_map(|(idx, pass)| if !pass { Some(idx + 1) } else { None })
                             .collect();
                         if all_non_pass.is_empty() {
-                            print!("\x1b[?1049l");
-                            let _ = stdout().flush();
                             return OkEnter(());
                         }
                         err_messagesc = format!(
@@ -487,12 +523,34 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     }
 }
 
+/// Shows the hints from the [`QuestionDetail`] automatically.
+///
+/// Run [`QuestionDetail::get_input`] when user press enter while highlighting the question's hint.
+///
+/// # Examples
+///
+/// ```no_run
+/// use tamettui::{KeyCode, TextBarOutfit, MenuOutfit, QuestionDetail, get_multiple_input};
+///
+/// let tbo = TextBarOutfit::default();
+/// let mo = MenuOutfit::default();
+/// let dummy = ["dummy1", "dummy2"];
+/// let mut q1 = QuestionDetail::new_typing("Q1 > ", tbo);
+/// let mut q2 = QuestionDetail::new_menu("Q2 > ", mo, &dummy);
+///
+/// let result = get_multiple_input(KeyCode::Esc, &mut [&mut q1, &mut q2]);
+/// ```
+///
+/// Use [`inputs!`] to save your time!
 pub fn get_multiple_input(
     quit_key: KeyCode,
     all_questions: &mut [&mut QuestionDetail],
 ) -> EnterResult<()> {
     get_multiple_input_base(|| (), all_questions, quit_key)
 }
+/// Same as [`get_multiple_input`], but also renders a [`Picture`].
+///
+/// Use [`inputspic!`] to save your time!
 pub fn get_multiple_input_picture(
     quit_key: KeyCode,
     picture: &Picture,
@@ -500,7 +558,15 @@ pub fn get_multiple_input_picture(
 ) -> EnterResult<()> {
     get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
-
+/// Same as [`get_multiple_input`], but limits the size of the questions.
+///
+/// * Hint that longer than c will across into next line until it is equal or smaller than c.
+/// * Question that longer than h will across into next page. (using menu to browse all pages)
+///
+/// * h = max height
+/// * c = max width
+///
+/// use [`inputs_fixed!`] to save your time!
 pub fn get_multiple_input_fixed_size(
     quit_key: KeyCode,
     all_questions: &mut [&mut QuestionDetail],
@@ -510,6 +576,9 @@ pub fn get_multiple_input_fixed_size(
 ) -> EnterResult<()> {
     get_multiple_input_fixed_size_base(|| (), all_questions, quit_key, h, c, menu_outfit)
 }
+/// Same as [`get_multiple_input_fixed_size`], but also renders a [`Picture`].
+///
+/// Use [`inputspic_fixed!`] to save your time!
 pub fn get_multiple_input_picture_fixed_size(
     quit_key: KeyCode,
     picture: &Picture,
@@ -530,12 +599,22 @@ pub fn get_multiple_input_picture_fixed_size(
 
 // Question Detial Create stuffs
 impl<'a> QuestionDetail<'a> {
-    pub fn textbar_outfit(mut self, textbar_outfit: TextBarOutfit<'a>) -> Self {
-        if let Typing(typ) = &mut self.enter_require {
-            typ.textbar_outfit = textbar_outfit
-        }
-        self
-    }
+    /// Creates Text Input Question
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use tamettui::{QuestionDetail, TextBarOutfit, req};
+    ///
+    /// let name = QuestionDetail::new_typing("Please Enter your name > ", TextBarOutfit::default())
+    ///     .textbar_outfit(TextBarOutfit::default().cursor('󱣻'))
+    ///     .with_require_no_empty()
+    ///     .with_require_width(..=30)
+    ///     .with_require(req!(|s| s != "i hate mushroom", "You Can't Hate MUSHROOM!"));
+    /// let id = QuestionDetail::new_typing("How much you love mushroom? > ", TextBarOutfit::default())
+    ///     .with_require_digits()
+    ///     .with_require_range(1000..=1000); // won't panic even without checking digits first
+    /// ```
     pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
         let enter_require = EnterRequire::new_typing(textbar_outfit);
         QuestionDetail {
@@ -544,6 +623,16 @@ impl<'a> QuestionDetail<'a> {
             curr_input: String::new(),
         }
     }
+    /// Changes `textbar_outfit` of the question
+    pub fn textbar_outfit(mut self, textbar_outfit: TextBarOutfit<'a>) -> Self {
+        if let Typing(typ) = &mut self.enter_require {
+            typ.textbar_outfit = textbar_outfit
+        }
+        self
+    }
+    /// Adds custom condition to text input question.
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_typing`]
     pub fn with_require<F>(mut self, require: F) -> Self
     where
         F: Fn(&str) -> Result<(), String> + 'a,
@@ -553,18 +642,29 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
+    /// Adds no empty condition to text input question.
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_typing`]
     pub fn with_require_no_empty_msg(self, err_msg: String) -> Self {
         self.with_require(req!(|s| !s.trim().is_empty(), err_msg))
     }
+    /// Same as [`QuestionDetail::with_require_no_empty_msg`], but no custom error message
     pub fn with_require_no_empty(self) -> Self {
         self.with_require_no_empty_msg("Input cannot be empty".into())
     }
+    /// Adds digits only condition to text input question.
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_typing`]
     pub fn with_require_digits_msg(self, err_msg: String) -> Self {
         self.with_require(req!(|s| s.chars().all(|s| s.is_ascii_digit()), err_msg))
     }
+    /// Same as [`QuestionDetail::with_require_digits_msg`], but no custom error message
     pub fn with_require_digits(self) -> Self {
         self.with_require_digits_msg("Input can only be digits".into())
     }
+    /// Adds limited range (numbers) condition to text input question.
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_typing`]
     pub fn with_require_range_msg<R: RangeBounds<usize> + 'a>(
         self,
         range: R,
@@ -575,6 +675,7 @@ impl<'a> QuestionDetail<'a> {
             err_msg
         ))
     }
+    /// Same as [`QuestionDetail::with_require_range_msg`], but no custom error message
     pub fn with_require_range<R: RangeBounds<usize> + 'a>(self, range: R) -> Self {
         self.with_require(move |s| {
             let Ok(s_num) = s.trim().parse::<usize>() else {
@@ -590,7 +691,7 @@ impl<'a> QuestionDetail<'a> {
             };
             let range_max = match range.end_bound() {
                 Bound::Included(&n) => n,
-                Bound::Excluded(&n) => n + 1,
+                Bound::Excluded(&n) => n.saturating_sub(1),
                 _ => 0,
             };
             let message = match s_num {
@@ -600,11 +701,14 @@ impl<'a> QuestionDetail<'a> {
                 a if range_max != 0 && a > range_max => {
                     format!("Input: {a} is larger than max range {range_max}")
                 }
-                _ => format!("Invaild input. Might be the program problem."),
+                _ => format!("Invalid input. Might be the program problem."),
             };
             Err(message)
         })
     }
+    /// Adds limited width condition to text input question.
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_typing`]
     pub fn with_require_width_msg<R: RangeBounds<usize> + 'a>(
         self,
         range: R,
@@ -613,7 +717,7 @@ impl<'a> QuestionDetail<'a> {
         let msg = err_msg.into();
         self.with_require(req!(move |s| range.contains(&s.trim().width()), msg))
     }
-
+    /// Same as [`QuestionDetail::with_require_width_msg`], but no custom error message
     pub fn with_require_width<R: RangeBounds<usize> + 'a>(self, range: R) -> Self {
         self.with_require(move |s| {
             let text_width = s.trim().width();
@@ -647,18 +751,56 @@ impl<'a> QuestionDetail<'a> {
     }
 }
 impl<'a> QuestionDetail<'a> {
+    /// Creates Multiple-choice Quesetion
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use tamettui::{QuestionDetail, MenuOutfit, TextBarOutfit};
+    ///
+    /// let mo = MenuOutfit::default();
+    /// let tbo = TextBarOutfit::default();
+    /// let genders = ["Male", "Female", "Other", "N/A"];
+    /// let mut gender = QuestionDetail::new_menu(
+    /// "Please choose your gender (try 'Other'!) ",
+    ///  MenuOutfit::witchspring_r(),
+    /// &["Male", "Female", "Other", "N/A"],
+    /// )
+    /// .menu_outfit(mo)
+    /// .choices(&genders)
+    /// .on_select("Other", |h, c| {
+    /// get_input_text_bar(tbo, h, c, None)
+    /// });
+    /// ```
+    pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
+        let enter_require = EnterRequire::new_menu("", menu_outfit, choices);
+        QuestionDetail {
+            enter_require,
+            hint: Cow::Borrowed(hint),
+            curr_input: String::new(),
+        }
+    }
+    /// Changes the `menu_outfit` of the mc question and return Self
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn menu_outfit(mut self, menu_outfit: MenuOutfit<'a>) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.menu_outfit = menu_outfit
         }
         self
     }
+    /// Changes the choices of the multiple-choice question
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn choices(mut self, choices: &'a [&'a str]) -> Self {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.choices = choices
         }
         self
     }
+    /// Marks the special option by the `option's text` and run custom fn
+    ///
+    /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'a,
@@ -671,6 +813,9 @@ impl<'a> QuestionDetail<'a> {
         }
         self
     }
+    /// Same as [`QuestionDetail::on_select`], but marks the special option by the `option's index`.
+    ///
+    /// not recommend to use idx unless you are smart python coder.
     pub fn on_select_idx<F>(mut self, idx: usize, action: F) -> Self
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'a,
@@ -682,13 +827,5 @@ impl<'a> QuestionDetail<'a> {
             });
         }
         self
-    }
-    pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
-        let enter_require = EnterRequire::new_menu("", menu_outfit, choices);
-        QuestionDetail {
-            enter_require,
-            hint: Cow::Borrowed(hint),
-            curr_input: String::new(),
-        }
     }
 }

@@ -1,6 +1,6 @@
 use crate::{
     EnterResult::{self, OkEnter},
-    RawGuard,
+    Guard, RawGuard,
     box_case::BoxCaseOutfit,
     color::Color::{self, Ansi},
     get_input::InputMode::{ContinuousInput, SingleInput},
@@ -16,14 +16,22 @@ enum InputMode {
     SingleInput,
     ContinuousInput,
 }
+/// Defines the text bar look for [`get_input_text_bar`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TextBarOutfit<'a> {
+    /// cursor character of the text bar
     pub cursor: char,
+    /// color of the text
     pub text_color: Color,
+    /// color of the text bar
     pub bar_color: Color,
+    /// length of the text bar
     pub bar_length: u16,
+    /// quit key of the [`get_input_text_bar`]
     pub quit_key: KeyCode,
+    /// case of the text bar (use `None` for no border)
     pub bar_case: Option<BoxCaseOutfit<'a>>,
+    /// color of the [`bar_case`]
     pub bar_case_color: Color,
 }
 impl Default for TextBarOutfit<'_> {
@@ -108,15 +116,12 @@ impl<'a> TextBarOutfit<'a> {
             );
         }
         // Over the bar and curr out of bar already
-        Some(
-            self.get_range_text_out_when_not_fitable(
-                full_message,
-                curr_index,
-                &all_char_len,
-                self_cursor_len,
-                max_width,
-            )
-            .unwrap_or("UWU".to_string()),
+        self.get_range_text_out_when_not_fitable(
+            full_message,
+            curr_index,
+            &all_char_len,
+            self_cursor_len,
+            max_width,
         )
     }
     fn get_range_text_out_when_not_fitable(
@@ -206,6 +211,10 @@ fn get_input_text_bar_base(
     curr_message: Option<&str>,
 ) -> EnterResult<String> {
     let _rg = RawGuard::new();
+    let _hide_cursor_guard = Guard::new(|| {
+        print!("\x1b[?25h");
+        let _ = stdout().flush();
+    });
     let _ = enable_raw_mode();
     let (h, c) = if let Some(bar_case) = &text_outfit.bar_case {
         let h = bar_h.saturating_sub(1);
@@ -243,20 +252,15 @@ fn get_input_text_bar_base(
         match get_key() {
             Some(key) if !KeyEvent::is_release(&key) => {
                 if key.code == text_outfit.quit_key {
-                    let _ = terminal::disable_raw_mode();
-                    println!("\x1b[?25h");
                     return EnterResult::Quit;
                 };
                 if key.code == KeyCode::Enter {
-                    let _ = terminal::disable_raw_mode();
-                    println!("\x1b[?25h");
                     return OkEnter(full_message.iter().collect());
                 }
                 if let KeyCode::Char(k) = key.code {
                     full_message.insert(curr_index, k);
                     match input_mode {
                         SingleInput => {
-                            println!("\x1b[?25h");
                             return OkEnter(full_message.iter().collect());
                         }
                         ContinuousInput => {
@@ -288,6 +292,13 @@ fn get_input_text_bar_base(
         }
     }
 }
+/// Shows a fixed size text bar for typing.
+///
+/// * Support Left Right key to go left or right
+/// * support delete chars middle of the word / sentence
+///
+/// * h = the y coordinate of the text bar in the terminal
+/// * c = the x coordinate of the text bar in the terminal
 pub fn get_input_text_bar(
     text_outfit: TextBarOutfit,
     h: u16,
@@ -296,6 +307,7 @@ pub fn get_input_text_bar(
 ) -> EnterResult<String> {
     get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
 }
+/// Same as [`get_multiple_text_bar`], but return the message once user typing a char.
 pub fn get_one_input_text_bar(
     text_outfit: TextBarOutfit,
     h: u16,
@@ -304,7 +316,7 @@ pub fn get_one_input_text_bar(
 ) -> EnterResult<String> {
     get_input_text_bar_base(SingleInput, text_outfit, h, c, curr_message)
 }
-
+/// Gets User key in raw mode
 pub fn get_key() -> Option<event::KeyEvent> {
     let _rg = if terminal::is_raw_mode_enabled().unwrap_or(false) {
         None
@@ -317,13 +329,14 @@ pub fn get_key() -> Option<event::KeyEvent> {
     };
     Some(input)
 }
+/// Gets User input like using the method `input` in python but return `Option<String>`
 pub fn get_input(hint: &str) -> Option<String> {
     print!("{}", hint);
     stdout().flush().unwrap();
     let mut s = String::new();
     stdin()
         .read_line(&mut s)
-        .expect("\x1b[31mErr: Something get wrong when try to get the input\x1b[0m");
+        .expect("\x1b[31mFailed to read input\x1b[0m");
     let s_trimed = s.trim();
     if s_trimed.is_empty() {
         return None;

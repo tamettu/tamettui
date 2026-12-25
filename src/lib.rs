@@ -19,6 +19,7 @@ pub use get_multiple_input::{
 };
 pub use menu::{MenuOutfit, menu};
 
+/// Provides all possible actions from an interactive operation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EnterResult<T> {
     OkEnter(T),
@@ -49,18 +50,34 @@ impl<T> EnterResult<T> {
         }
     }
 }
-
-#[derive(Debug, PartialEq, Eq, Hash)]
+/// Disables raw mode when drop
 pub struct RawGuard;
-
 impl RawGuard {
     pub fn new() -> Self {
         RawGuard
     }
 }
-
 impl Drop for RawGuard {
     fn drop(&mut self) {
         let _ = terminal::disable_raw_mode();
+    }
+}
+
+/// Executes a custom cleanup action when dropped.
+pub struct Guard<F: FnOnce()> {
+    drop_action: Option<F>,
+}
+impl<F: FnOnce()> Guard<F> {
+    pub fn new(drop_action: F) -> Self {
+        Guard {
+            drop_action: Some(drop_action),
+        }
+    }
+}
+impl<F: FnOnce()> Drop for Guard<F> {
+    fn drop(&mut self) {
+        if let Some(action) = self.drop_action.take() {
+            action()
+        }
     }
 }

@@ -9,7 +9,7 @@ macro_rules! chain_creator {
     };
 }
 /// Use this when the error message depends on the validation rule itself rather than user input
-/// # Example
+/// # Examples
 /// ```no_run
 /// # use tamettui::{QuestionDetail, TextBarOutfit, req};
 /// let mut something = QuestionDetail::new_typing("A thing > ", TextBarOutfit::default())
@@ -32,7 +32,7 @@ macro_rules! req {
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input`]
-/// # Example
+/// # Examples
 /// ```no_run
 /// # use tamettui::{KeyCode::Esc, QuestionDetail, TextBarOutfit, EnterResult, inputs};
 /// let tbo = TextBarOutfit::default();
@@ -50,7 +50,7 @@ macro_rules! inputs {
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_picture`]
-/// # Example
+/// # Examples
 /// ```no_run
 /// # use tamettui::{KeyCode::Esc, Picture, QuestionDetail, TextBarOutfit, EnterResult, inputspic};
 /// let tbo = TextBarOutfit::default();
@@ -76,7 +76,7 @@ macro_rules! inputspic {
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_fixed_size`]
-/// # Example
+/// # Examples
 /// ```no_run
 /// # use tamettui::{KeyCode::Esc, QuestionDetail, TextBarOutfit, MenuOutfit, EnterResult, inputs_fixed};
 /// let tbo = TextBarOutfit::default();
@@ -98,7 +98,7 @@ macro_rules! inputs_fixed {
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_picture_fixed_size`]
-/// # Example
+/// # Examples
 /// ```no_run
 /// # use tamettui::{KeyCode::Esc, Picture, QuestionDetail, TextBarOutfit, MenuOutfit, EnterResult, inputspic_fixed};
 /// let tbo = TextBarOutfit::default();
