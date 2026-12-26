@@ -4,6 +4,7 @@ use crate::EnterResult::OkEnter;
 use crate::EnterResult::Quit;
 use crate::Guard;
 use crate::RawGuard;
+use crate::check_environment;
 use crate::get_input::TextBarOutfit;
 use crate::get_input::get_input_text_bar;
 use crate::get_multiple_input::EnterRequire::{MultipleChoice, Typing};
@@ -252,6 +253,7 @@ fn get_multiple_input_base<F: Fn()>(
     all_questions: &mut [&mut QuestionDetail],
     quit_key: KeyCode,
 ) -> EnterResult<()> {
+    check_environment();
     let _rg = RawGuard::new();
     let _layer_guard = Guard::new(|| {
         print!("\x1b[?1049l\x1b[?7h");

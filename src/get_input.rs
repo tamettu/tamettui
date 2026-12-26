@@ -2,6 +2,7 @@ use crate::{
     EnterResult::{self, OkEnter},
     Guard, RawGuard,
     box_case::BoxCaseOutfit,
+    check_environment,
     color::Color::{self, Ansi},
     get_input::InputMode::{ContinuousInput, SingleInput},
 };
@@ -210,6 +211,7 @@ fn get_input_text_bar_base(
     bar_c: u16,
     curr_message: Option<&str>,
 ) -> EnterResult<String> {
+    check_environment();
     let _rg = RawGuard::new();
     let _hide_cursor_guard = Guard::new(|| {
         print!("\x1b[?25h");
@@ -318,6 +320,7 @@ pub fn get_one_input_text_bar(
 }
 /// Gets User key in raw mode
 pub fn get_key() -> Option<event::KeyEvent> {
+    check_environment();
     let _rg = if terminal::is_raw_mode_enabled().unwrap_or(false) {
         None
     } else {

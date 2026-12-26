@@ -1,5 +1,7 @@
 #[macro_use]
 mod macros;
+use std::io::{IsTerminal, stdin, stdout};
+
 use crossterm::terminal;
 mod box_case;
 mod color;
@@ -80,4 +82,12 @@ impl<F: FnOnce()> Drop for Guard<F> {
             action()
         }
     }
+}
+
+/// Checks whether the current environment is an interactive terminal.
+fn check_environment() {
+    assert!(
+        stdout().is_terminal() && stdin().is_terminal(),
+        "tamettui requires an interactive terminal environment.",
+    );
 }

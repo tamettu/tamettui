@@ -1,7 +1,7 @@
 use crate::EnterResult::OkEnter;
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::{EnterResult, Guard, RawGuard, get_key};
+use crate::{EnterResult, Guard, RawGuard, check_environment, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
@@ -215,13 +215,14 @@ pub fn menu(
     c: u16,
     title: &str,
 ) -> EnterResult<usize> {
+    check_environment();
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
     let _close_7_guard = Guard::new(|| {
-        print!("\x1b[?7h");
+        print!("\x1b[?7h\x1b[?25h");
         let _ = stdout().flush();
     });
-    print!("\x1b[?7l");
+    print!("\x1b[?7l\x1b[?25l");
     let _ = stdout().flush();
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
