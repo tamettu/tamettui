@@ -54,6 +54,7 @@ impl<T> EnterResult<T> {
     }
 }
 /// Disables raw mode when drop
+#[must_use]
 pub struct RawGuard;
 impl RawGuard {
     pub fn new() -> Self {
@@ -67,6 +68,7 @@ impl Drop for RawGuard {
 }
 
 /// Executes a custom cleanup action when dropped.
+#[must_use]
 pub struct Guard<F: FnOnce()> {
     drop_action: Option<F>,
 }

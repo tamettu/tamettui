@@ -390,7 +390,7 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
              \r\n[Valid]: \x1b[1m\x1b[{}m◖{}\x1b[0m | selected qty: \x1b[J{}",
             menu_outfit.quit_key,
             range_min,
-            range_max,
+            if range_max == 0 { "∞" } else { "{range_max}" },
             if is_pass { 32 } else { 31 },
             if is_pass {
                 "█████◗"
@@ -404,6 +404,9 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
             Some(key) if key.kind != KeyEventKind::Release => match key.code {
                 a if a == menu_outfit.quit_key => return EnterResult::Quit,
                 KeyCode::Enter => {
+                    if !select_limit.contains(&total_selcte) {
+                        continue;
+                    }
                     let mut start_idx = 0;
                     let mut result = Vec::new();
                     for (page_idx, page) in all_selected.iter().enumerate() {
@@ -411,9 +414,6 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
                             is_selected.then_some(idx + start_idx)
                         }));
                         start_idx += pages[page_idx].len();
-                    }
-                    if !select_limit.contains(&result.len()) {
-                        continue;
                     }
                     buf_text.clear();
                     let _ = write!(buf_text, "\x1b[2J\r\nYou Selected:\r\n");
