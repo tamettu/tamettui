@@ -19,7 +19,7 @@ pub use get_multiple_input::{
     Picture, QuestionDetail, get_multiple_input, get_multiple_input_fixed_size,
     get_multiple_input_picture, get_multiple_input_picture_fixed_size,
 };
-pub use menu::{MenuOutfit, menu};
+pub use menu::{MenuOutfit, menu, multi_select};
 
 /// Provides all possible actions from an interactive operation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -92,7 +92,7 @@ fn check_environment() {
     );
 }
 
-fn better_print(text: &str) {
+fn print_flush(text: &str) {
     let mut out = stdout().lock();
     let _ = out.write_all(text.as_bytes());
     let _ = out.flush();

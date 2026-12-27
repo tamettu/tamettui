@@ -3,7 +3,8 @@ use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed, menu, req,
+    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed, menu, multi_select,
+    req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -95,10 +96,11 @@ fn main() {
         ));
 
     // Showcase `.on_select` matching by option text
+    let genders = &["Male", "Female", "Other", "N/A"];
     let mut gender = QuestionDetail::new_menu(
         "Please choose your gender (try 'Other'!) ",
         MenuOutfit::witchspring_r(),
-        &["Male", "Female", "Other", "N/A"],
+        genders,
     )
     .on_select("Other", |h, c| {
         let custom_bar = TextBarOutfit::default()
@@ -206,4 +208,14 @@ fn main() {
         email,
         emergency_contact_phone_number
     );
+    let test = multi_select(menu_outfit, genders, 1, 1, "test");
+    if let OkEnter(a) = test {
+        println!(
+            "{}",
+            a.iter()
+                .map(|&idx| genders[idx])
+                .collect::<Vec<&str>>()
+                .join(" | ")
+        );
+    }
 }

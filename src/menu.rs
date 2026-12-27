@@ -1,11 +1,10 @@
 use crate::EnterResult::OkEnter;
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::{EnterResult, Guard, RawGuard, better_print, check_environment, get_key};
+use crate::{EnterResult, Guard, RawGuard, check_environment, get_key, print_flush};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
-use std::io::{Write, stdout};
 use unicode_width::UnicodeWidthStr;
 /// Defines the menu look for [`menu`].
 ///
@@ -111,7 +110,7 @@ impl<'a> MenuOutfit<'a> {
             pad_text.repeat(right_pad)
         )
     }
-    fn show_menu_map(
+    fn show_menu_map<F>(
         &self,
         h: u16,
         c: u16,
@@ -122,12 +121,15 @@ impl<'a> MenuOutfit<'a> {
         width: usize,
         title: &str,
         buf_text: &mut String,
-    ) {
+        highlight_condition: F,
+    ) where
+        F: Fn(usize) -> bool,
+    {
         buf_text.clear();
         let width_for_highlight = width + self.cursor.width();
         let width_add_gap = width + self.cursor.width() + 2;
         //------ ------------ ------- ------------ ------------ ------------ ----------
-        let next_line = format!("\r\n\x1b[{c}C");
+        let next_line = format!("\n\x1b[{c}G");
         let middle = &format!(
             "\x1b[{}m{vec}{}{vec}\x1b[0m{next_line}",
             self.case_color,
@@ -136,7 +138,7 @@ impl<'a> MenuOutfit<'a> {
         );
         let _ = write!(
             buf_text,
-            "\x1b[{h}H\x1b[{c}C{}{next_line}\
+            "\x1b[{h};{c}H{}{next_line}\
             \x1b[{}m{next_line}\
             {}{}{}\x1b[0m{next_line}{middle}",
             title,
@@ -149,20 +151,20 @@ impl<'a> MenuOutfit<'a> {
         options.iter().enumerate().for_each(|(idx,choice)| {
             let _ = write!(
                 buf_text,
-                "\x1b[{c}m{vec} \x1b[0m\x1b[{t}m\x1b[{h}m{}\x1b[0m\x1b[{c}m {vec}\x1b[0m{next_line}{middle}",
+                "\x1b[{case_color}m{box_vec} \x1b[0m\x1b[{text_color}m\x1b[{highlight_color}m{}\x1b[0m\x1b[{case_color}m {box_vec}\x1b[0m{next_line}{middle}",
                 self.add_padding_to_text(
                     &format!("{}{}", if curr_index == idx { self.cursor } else { "" }, choice),
                     width_for_highlight,
                     " "
                 ),
-                c = self.case_color,
-                h = if curr_index == idx {
+                case_color = self.case_color,
+                highlight_color = if highlight_condition(idx) {
                     self.highlight_color
                 } else {
                     self.text_case_color
                 },
-                t = self.text_color,
-                vec = self.box_case.box_vec,
+                text_color = self.text_color,
+                box_vec = self.box_case.box_vec,
             );
         });
         //------ ------------ ------- ------------ ------------ ------------ ----------
@@ -185,124 +187,9 @@ impl<'a> MenuOutfit<'a> {
             ),
             self.box_case.box_bottom_right,
         );
-        better_print(&buf_text);
+        print_flush(&buf_text);
     }
 }
-/// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
-///
-/// # Panics
-///
-/// Panics when the runtime environment is not an interactive terminal.
-///
-/// # Examples
-///
-/// ```no_run
-/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
-///
-/// let menu_outfit = MenuOutfit::default();
-/// let options = ["apple","orange","raspberry"];
-/// let result = menu(menu_outfit,
-///     &options,
-///     10,
-///     10,
-///     "Please select a fruit");
-/// match result {
-///    OkEnter(opt) => println!("User selected {opt}!"),
-///    Quit => println!("User Quit"),
-///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
-/// }
-/// ```
-pub fn menu(
-    menu_outfit: MenuOutfit,
-    options: &[&str],
-    h: u16,
-    c: u16,
-    title: &str,
-) -> EnterResult<usize> {
-    check_environment();
-    let _rg = RawGuard::new();
-    let _ = terminal::enable_raw_mode();
-    let _close_7_guard = Guard::new(|| {
-        better_print("\x1b[?7h\x1b[?25h");
-    });
-    better_print("\x1b[?7l\x1b[?25l");
-    let mut buf_text = String::new();
-    let mut width = options.iter().map(|o| o.width()).max().expect(
-            "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
-        );
-    if width < menu_outfit.min_width as usize {
-        width = menu_outfit.min_width as usize;
-    }
-    let mut curr_index = 0;
-    let mut curr_page = 0;
-    let pages: Vec<&[&str]> = options
-        .chunks((menu_outfit.max_choices_per_page as usize).max(1))
-        .collect();
-    let total_page = pages.len() - 1;
-    //------ ------------ ------- ------------ ------------ ------------ ----------
-    loop {
-        menu_outfit.show_menu_map(
-            h,
-            c,
-            pages[curr_page],
-            curr_index,
-            curr_page,
-            total_page,
-            width,
-            title,
-            &mut buf_text,
-        );
-        //------ ------------ ------- ------------ ------------ ------------ ----------
-        match get_key() {
-            Some(key) if key.kind != KeyEventKind::Release => match key.code {
-                a if a == menu_outfit.quit_key => return EnterResult::Quit,
-                KeyCode::Enter => {
-                    return OkEnter(
-                        pages[..curr_page]
-                            .iter()
-                            .map(|page| page.len())
-                            .sum::<usize>()
-                            + curr_index,
-                    );
-                }
-                k if k == KeyCode::Char('w') || k == KeyCode::Up => {
-                    curr_index = if curr_index == 0 {
-                        pages[curr_page].len() - 1
-                    } else {
-                        curr_index - 1
-                    };
-                }
-                k if k == KeyCode::Char('s') || k == KeyCode::Down => {
-                    curr_index = if curr_index == pages[curr_page].len() - 1 {
-                        0
-                    } else {
-                        curr_index + 1
-                    };
-                }
-                k if k == KeyCode::Char('a') || k == KeyCode::Left => {
-                    curr_page = if curr_page == 0 {
-                        total_page
-                    } else {
-                        curr_page - 1
-                    };
-                    curr_index = 0;
-                }
-                k if k == KeyCode::Char('d') || k == KeyCode::Right => {
-                    curr_page = if curr_page == total_page {
-                        0
-                    } else {
-                        curr_page + 1
-                    };
-                    curr_index = 0;
-                }
-                _ => continue,
-            },
-            _ => continue,
-        };
-        //------ ------------ ------- ------------ ------------ ------------ ----------
-    }
-}
-
 // menu outfit
 impl MenuOutfit<'static> {
     /// HI-CHEW Sours Pineapple theme
@@ -586,5 +473,224 @@ impl MenuOutfit<'static> {
             quit_key: KeyCode::Esc,
             cursor: ">",
         }
+    }
+}
+fn move_page_or_idx(
+    curr_page: &mut usize,
+    curr_index: &mut usize,
+    curr_page_len_sub_1: usize,
+    total_page_sub_1: usize,
+    key_code: KeyCode,
+) {
+    match key_code {
+        k if k == KeyCode::Char('w') || k == KeyCode::Up => {
+            *curr_index = if *curr_index == 0 {
+                curr_page_len_sub_1
+            } else {
+                *curr_index - 1
+            };
+        }
+        k if k == KeyCode::Char('s') || k == KeyCode::Down => {
+            *curr_index = if *curr_index == curr_page_len_sub_1 {
+                0
+            } else {
+                *curr_index + 1
+            };
+        }
+        k if k == KeyCode::Char('a') || k == KeyCode::Left => {
+            *curr_page = if *curr_page == 0 {
+                total_page_sub_1
+            } else {
+                *curr_page - 1
+            };
+            *curr_index = 0;
+        }
+        k if k == KeyCode::Char('d') || k == KeyCode::Right => {
+            *curr_page = if *curr_page == total_page_sub_1 {
+                0
+            } else {
+                *curr_page + 1
+            };
+            *curr_index = 0;
+        }
+        _ => (),
+    }
+}
+/// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
+///
+/// # Panics
+///
+/// Panics when the runtime environment is not an interactive terminal.
+///
+/// # Examples
+///
+/// ```no_run
+/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+///
+/// let menu_outfit = MenuOutfit::default();
+/// let options = ["apple","orange","raspberry"];
+/// let result = menu(menu_outfit,
+///     &options,
+///     10,
+///     10,
+///     "Please select a fruit");
+/// match result {
+///    OkEnter(opt) => println!("User selected {opt}!"),
+///    Quit => println!("User Quit"),
+///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
+/// }
+/// ```
+pub fn menu(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+) -> EnterResult<usize> {
+    check_environment();
+    let _rg = RawGuard::new();
+    let _ = terminal::enable_raw_mode();
+    let _close_7_guard = Guard::new(|| {
+        print_flush("\x1b[?7h\x1b[?25h");
+    });
+    print_flush("\x1b[?7l\x1b[?25l");
+    let mut buf_text = String::new();
+    let mut width = options.iter().map(|o| o.width()).max().expect(
+            "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
+        );
+    if width < menu_outfit.min_width as usize {
+        width = menu_outfit.min_width as usize;
+    }
+    let mut curr_index = 0;
+    let mut curr_page = 0;
+    let pages: Vec<&[&str]> = options
+        .chunks((menu_outfit.max_choices_per_page as usize).max(1))
+        .collect();
+    let total_page = pages.len() - 1;
+    //------ ------------ ------- ------------ ------------ ------------ ----------
+    loop {
+        menu_outfit.show_menu_map(
+            h,
+            c,
+            pages[curr_page],
+            curr_index,
+            curr_page,
+            total_page,
+            width,
+            title,
+            &mut buf_text,
+            |idx| idx == curr_index,
+        );
+        //------ ------------ ------- ------------ ------------ ------------ ----------
+        match get_key() {
+            Some(key) if key.kind != KeyEventKind::Release => match key.code {
+                a if a == menu_outfit.quit_key => return EnterResult::Quit,
+                KeyCode::Enter => {
+                    return OkEnter(
+                        pages[..curr_page]
+                            .iter()
+                            .map(|page| page.len())
+                            .sum::<usize>()
+                            + curr_index,
+                    );
+                }
+                a => {
+                    let temp_cur_page = curr_page;
+                    move_page_or_idx(
+                        &mut curr_page,
+                        &mut curr_index,
+                        pages[temp_cur_page].len() - 1,
+                        total_page,
+                        a,
+                    );
+                }
+            },
+            _ => continue,
+        };
+        //------ ------------ ------- ------------ ------------ ------------ ----------
+    }
+}
+pub fn multi_select(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+) -> EnterResult<Vec<usize>> {
+    check_environment();
+    let _rg = RawGuard::new();
+    let _ = terminal::enable_raw_mode();
+    let _close_7_guard = Guard::new(|| {
+        print_flush("\x1b[?7h\x1b[?25h");
+    });
+    print_flush("\x1b[?7l\x1b[?25l");
+    let title = format!("[space]: select | [enter]: confirm\n\x1b[{}G{}", c, title);
+    let mut buf_text = String::new();
+    let mut width = options.iter().map(|o| o.width()).max().expect(
+            "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
+        );
+    if width < menu_outfit.min_width as usize {
+        width = menu_outfit.min_width as usize;
+    }
+    let mut curr_index = 0;
+    let mut curr_page = 0;
+    let pages: Vec<&[&str]> = options
+        .chunks((menu_outfit.max_choices_per_page as usize).max(1))
+        .collect();
+    let total_page = pages.len() - 1;
+    let mut all_selected: Vec<Vec<bool>> =
+        pages.iter().map(|page| vec![false; page.len()]).collect();
+    //------ ------------ ------- ------------ ------------ ------------ ----------
+    loop {
+        menu_outfit.show_menu_map(
+            h,
+            c,
+            pages[curr_page],
+            curr_index,
+            curr_page,
+            total_page,
+            width,
+            &title,
+            &mut buf_text,
+            |idx| all_selected[curr_page][idx],
+        );
+        //------ ------------ ------- ------------ ------------ ------------ ----------
+        match get_key() {
+            Some(key) if key.kind != KeyEventKind::Release => match key.code {
+                a if a == menu_outfit.quit_key => return EnterResult::Quit,
+                KeyCode::Enter => {
+                    let mut start_idx = 0;
+                    let mut result = Vec::new();
+                    for (page_idx, page) in all_selected.iter().enumerate() {
+                        result.extend(page.iter().enumerate().filter_map(|(idx, &is_selected)| {
+                            is_selected.then_some(idx + start_idx)
+                        }));
+                        start_idx += pages[page_idx].len();
+                    }
+                    return OkEnter(result);
+                }
+                KeyCode::Char(' ') => {
+                    println!(
+                        "\x1b[2J\r\nYou Selected:\r\n{c}\r\n\
+                        Press \x1b[1m[Enter]\x1b[0m to continue\r\n\
+                        Press \x1b[1m[{}]\x1b[0m to edit the selection",
+                        menu_outfit.quit_key
+                    );
+                    all_selected[curr_page][curr_index] = !all_selected[curr_page][curr_index]
+                }
+                a => {
+                    let temp_cur_page = curr_page;
+                    move_page_or_idx(
+                        &mut curr_page,
+                        &mut curr_index,
+                        pages[temp_cur_page].len() - 1,
+                        total_page,
+                        a,
+                    );
+                }
+            },
+            _ => continue,
+        };
+        //------ ------------ ------- ------------ ------------ ------------ ----------
     }
 }

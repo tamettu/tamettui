@@ -1,10 +1,11 @@
 use crate::{
     EnterResult::{self, OkEnter},
-    Guard, RawGuard, better_print,
+    Guard, RawGuard,
     box_case::BoxCaseOutfit,
     check_environment,
     color::Color::{self, Ansi},
     get_input::InputMode::{ContinuousInput, SingleInput},
+    print_flush,
 };
 use crossterm::{
     self,
@@ -214,9 +215,9 @@ fn get_input_text_bar_base(
     check_environment();
     let _rg = RawGuard::new();
     let _hide_cursor_guard = Guard::new(|| {
-        better_print("\x1b[?25h");
+        print_flush("\x1b[?25h");
     });
-    better_print("\x1b[?25l");
+    print_flush("\x1b[?25l");
     let _ = enable_raw_mode();
     let (h, c) = if let Some(bar_case) = &text_outfit.bar_case {
         let h = bar_h.saturating_sub(1);
@@ -342,7 +343,7 @@ pub fn get_key() -> Option<event::KeyEvent> {
 }
 /// Gets User input like using the method `input` in python but return `Option<String>`
 pub fn get_input(hint: &str) -> Option<String> {
-    better_print(&hint);
+    print_flush(&hint);
     stdout().flush().unwrap();
     let mut s = String::new();
     stdin()

@@ -4,13 +4,13 @@ use crate::EnterResult::OkEnter;
 use crate::EnterResult::Quit;
 use crate::Guard;
 use crate::RawGuard;
-use crate::better_print;
 use crate::check_environment;
 use crate::get_input::TextBarOutfit;
 use crate::get_input::get_input_text_bar;
 use crate::get_multiple_input::EnterRequire::{MultipleChoice, Typing};
 use crate::get_multiple_input::MenuOptionIdxOrText::Text;
 use crate::menu::{MenuOutfit, menu};
+use crate::print_flush;
 use crate::{get_input::get_key, get_multiple_input::MenuOptionIdxOrText::Idx};
 use crossterm::{event::KeyCode, terminal};
 use std::ops::Bound;
@@ -73,7 +73,7 @@ impl<'a> Picture<'a> {
             let _ = write!(full_message, "\x1b_Gm=1;{cat}\x1b\\");
         });
         let _ = write!(full_message, "\x1b_Gm=0;{end}\x1b\\");
-        better_print(&full_message);
+        print_flush(&full_message);
     }
 }
 #[derive(Debug, Clone, Copy, Hash)]
@@ -84,7 +84,7 @@ enum MenuOptionIdxOrText<'a> {
 #[derive(Clone)]
 struct SpecialOptionCallFn<'a> {
     option: MenuOptionIdxOrText<'a>,
-    call_when_match: Rc<dyn Fn(u16, u16) -> EnterResult<String> + 'a>,
+    call_when_match: Rc<dyn Fn(u16, u16) -> EnterResult<String> + 'static>,
 }
 impl fmt::Debug for SpecialOptionCallFn<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -257,7 +257,7 @@ fn get_multiple_input_base<F: Fn()>(
     check_environment();
     let _rg = RawGuard::new();
     let _layer_guard = Guard::new(|| {
-        better_print("\x1b[?1049l\x1b[?7h");
+        print_flush("\x1b[?1049l\x1b[?7h");
     });
     let max_idx = all_questions.len();
     let mut is_all_pass = get_all_is_pass(all_questions);
@@ -291,7 +291,7 @@ fn get_multiple_input_base<F: Fn()>(
         })
         .collect();
     let finish_h = curr_height;
-    better_print("\x1b[?1049h\x1b[?25l\x1b[?7l");
+    print_flush("\x1b[?1049h\x1b[?25l\x1b[?7l");
     let mut text_buff = String::new();
     loop {
         let _ = terminal::enable_raw_mode();
@@ -322,7 +322,7 @@ fn get_multiple_input_base<F: Fn()>(
             quit_key,
         ));
         show_img();
-        better_print(&text_buff);
+        print_flush(&text_buff);
         match get_key() {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
@@ -446,9 +446,9 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
     let _close_7_n_layer_guard = Guard::new(|| {
-        better_print("\x1b[?1049l\x1b[?7h");
+        print_flush("\x1b[?1049l\x1b[?7h");
     });
-    better_print("\x1b[7l");
+    print_flush("\x1b[7l");
     let this_menu_outfit = menu_outfit.max_choices_per_page(max_height / 2);
     let one_page_questions =
         get_page_option_range_if_too_long(all_questions, max_height, max_width);
@@ -474,7 +474,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
         })
         .collect();
     loop {
-        better_print("\x1b[?1049h\x1b[2J");
+        print_flush("\x1b[?1049h\x1b[2J");
         let option = menu(
             this_menu_outfit,
             &options,
@@ -519,7 +519,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
                         .join(", ")
                 );
                 get_key();
-                better_print("\x1b[?1049l");
+                print_flush("\x1b[?1049l");
             }
         }
     }
@@ -809,7 +809,7 @@ impl<'a> QuestionDetail<'a> {
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
     where
-        F: Fn(u16, u16) -> EnterResult<String> + 'a,
+        F: Fn(u16, u16) -> EnterResult<String> + 'static,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
@@ -824,7 +824,7 @@ impl<'a> QuestionDetail<'a> {
     /// not recommend to use idx unless you are smart python coder.
     pub fn on_select_idx<F>(mut self, idx: usize, action: F) -> Self
     where
-        F: Fn(u16, u16) -> EnterResult<String> + 'a,
+        F: Fn(u16, u16) -> EnterResult<String> + 'static,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
