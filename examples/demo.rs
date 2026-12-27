@@ -208,7 +208,7 @@ fn main() {
         email,
         emergency_contact_phone_number
     );
-    let test = multi_select(menu_outfit, genders, 1, 1, "test");
+    let test = multi_select(menu_outfit, genders, 1, 1, "test", 1..3);
     if let OkEnter(a) = test {
         println!(
             "{}",

@@ -8,6 +8,7 @@ mod color;
 mod get_input;
 mod get_multiple_input;
 mod menu;
+mod theme;
 
 pub use box_case::BoxCaseOutfit;
 pub use color::Color;
