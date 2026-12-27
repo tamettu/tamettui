@@ -1,6 +1,6 @@
 #[macro_use]
 mod macros;
-use std::io::{IsTerminal, stdin, stdout};
+use std::io::{IsTerminal, Write as _, stdin, stdout};
 
 use crossterm::terminal;
 mod box_case;
@@ -90,4 +90,10 @@ fn check_environment() {
         stdout().is_terminal() && stdin().is_terminal(),
         "tamettui requires an interactive terminal environment.",
     );
+}
+
+fn better_print(text: &str) {
+    let mut out = stdout().lock();
+    let _ = out.write_all(text.as_bytes());
+    let _ = out.flush();
 }

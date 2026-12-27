@@ -1,6 +1,6 @@
 use crate::{
     EnterResult::{self, OkEnter},
-    Guard, RawGuard,
+    Guard, RawGuard, better_print,
     box_case::BoxCaseOutfit,
     check_environment,
     color::Color::{self, Ansi},
@@ -214,9 +214,9 @@ fn get_input_text_bar_base(
     check_environment();
     let _rg = RawGuard::new();
     let _hide_cursor_guard = Guard::new(|| {
-        print!("\x1b[?25h");
-        let _ = stdout().flush();
+        better_print("\x1b[?25h");
     });
+    better_print("\x1b[?25l");
     let _ = enable_raw_mode();
     let (h, c) = if let Some(bar_case) = &text_outfit.bar_case {
         let h = bar_h.saturating_sub(1);
@@ -301,6 +301,10 @@ fn get_input_text_bar_base(
 ///
 /// * h = the y coordinate of the text bar in the terminal
 /// * c = the x coordinate of the text bar in the terminal
+///
+/// # Panics
+///
+/// Panics if the runtime environment doesn't have `stdin` or `stdout`
 pub fn get_input_text_bar(
     text_outfit: TextBarOutfit,
     h: u16,
@@ -309,7 +313,7 @@ pub fn get_input_text_bar(
 ) -> EnterResult<String> {
     get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
 }
-/// Same as [`get_multiple_text_bar`], but return the message once user typing a char.
+/// Same as [`get_multiple_text_bar`], but return the message once the user typing a character.
 pub fn get_one_input_text_bar(
     text_outfit: TextBarOutfit,
     h: u16,
@@ -319,6 +323,10 @@ pub fn get_one_input_text_bar(
     get_input_text_bar_base(SingleInput, text_outfit, h, c, curr_message)
 }
 /// Gets User key in raw mode
+///
+/// # Panics
+///
+/// Panics when the runtime environment is not an interactive terminal.
 pub fn get_key() -> Option<event::KeyEvent> {
     check_environment();
     let _rg = if terminal::is_raw_mode_enabled().unwrap_or(false) {
@@ -334,7 +342,7 @@ pub fn get_key() -> Option<event::KeyEvent> {
 }
 /// Gets User input like using the method `input` in python but return `Option<String>`
 pub fn get_input(hint: &str) -> Option<String> {
-    print!("{}", hint);
+    better_print(&hint);
     stdout().flush().unwrap();
     let mut s = String::new();
     stdin()

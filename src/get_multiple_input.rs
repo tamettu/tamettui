@@ -4,6 +4,7 @@ use crate::EnterResult::OkEnter;
 use crate::EnterResult::Quit;
 use crate::Guard;
 use crate::RawGuard;
+use crate::better_print;
 use crate::check_environment;
 use crate::get_input::TextBarOutfit;
 use crate::get_input::get_input_text_bar;
@@ -72,7 +73,7 @@ impl<'a> Picture<'a> {
             let _ = write!(full_message, "\x1b_Gm=1;{cat}\x1b\\");
         });
         let _ = write!(full_message, "\x1b_Gm=0;{end}\x1b\\");
-        println!("{full_message}");
+        better_print(&full_message);
     }
 }
 #[derive(Debug, Clone, Copy, Hash)]
@@ -256,8 +257,7 @@ fn get_multiple_input_base<F: Fn()>(
     check_environment();
     let _rg = RawGuard::new();
     let _layer_guard = Guard::new(|| {
-        print!("\x1b[?1049l\x1b[?7h");
-        let _ = stdout().flush();
+        better_print("\x1b[?1049l\x1b[?7h");
     });
     let max_idx = all_questions.len();
     let mut is_all_pass = get_all_is_pass(all_questions);
@@ -291,7 +291,7 @@ fn get_multiple_input_base<F: Fn()>(
         })
         .collect();
     let finish_h = curr_height;
-    println!("\x1b[?1049h\x1b[?25l\x1b[?7l");
+    better_print("\x1b[?1049h\x1b[?25l\x1b[?7l");
     let mut text_buff = String::new();
     loop {
         let _ = terminal::enable_raw_mode();
@@ -321,9 +321,8 @@ fn get_multiple_input_base<F: Fn()>(
             if curr_idx == max_idx { 1 } else { 90 },
             quit_key,
         ));
-        print!("{text_buff}");
         show_img();
-        let _ = stdout().flush();
+        better_print(&text_buff);
         match get_key() {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
@@ -446,14 +445,18 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
     max_width: u16,
     menu_outfit: MenuOutfit,
 ) -> EnterResult<()> {
+    let _close_7_n_layer_guard = Guard::new(|| {
+        better_print("\x1b[?1049l\x1b[?7h");
+    });
+    better_print("\x1b[7l");
     let this_menu_outfit = menu_outfit.max_choices_per_page(max_height / 2);
-    let one_page_questions_range =
+    let one_page_questions =
         get_page_option_range_if_too_long(all_questions, max_height, max_width);
-    if one_page_questions_range.len() <= 1 {
+    if one_page_questions.len() <= 1 {
         return get_multiple_input_base(show_img, all_questions, quit_key);
     }
     let mut options_not_str: Vec<String> = vec![];
-    for (idx, curr_page_idx) in one_page_questions_range.iter().enumerate() {
+    for (idx, curr_page_idx) in one_page_questions.iter().enumerate() {
         let (start_idx, end_idx) = curr_page_idx;
         options_not_str.push(format!("{idx}. Questions {start_idx}-{end_idx}"));
     }
@@ -462,7 +465,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
         .map(|s| s.as_str())
         .collect::<Vec<&str>>();
     options.push("Finish");
-    let mut is_all_pages_pass: Vec<bool> = one_page_questions_range
+    let mut is_all_pages_pass: Vec<bool> = one_page_questions
         .iter()
         .map(|(s_idx, e_idx)| {
             !get_all_is_pass(&all_questions[(*s_idx as usize)..=(*e_idx as usize)])
@@ -471,8 +474,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
         })
         .collect();
     loop {
-        print!("\x1b[?1049h\x1b[2J");
-        let _ = stdout().flush();
+        better_print("\x1b[?1049h\x1b[2J");
         let option = menu(
             this_menu_outfit,
             &options,
@@ -484,8 +486,8 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
             return Quit;
         }
         if let OkEnter(o) = option {
-            if o != one_page_questions_range.len() {
-                let (start_idx, end_idx) = one_page_questions_range[o];
+            if o != one_page_questions.len() {
+                let (start_idx, end_idx) = one_page_questions[o];
                 let result = get_multiple_input_base(
                     &show_img,
                     &mut all_questions[(start_idx as usize)..=(end_idx as usize)],
@@ -504,8 +506,6 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
                     .filter_map(|(idx, pass)| if !pass { Some(idx) } else { None })
                     .collect();
                 if all_non_pass.is_empty() {
-                    print!("\x1b[?1049l");
-                    let _ = stdout().flush();
                     return OkEnter(());
                 }
                 println!(
@@ -519,7 +519,7 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
                         .join(", ")
                 );
                 get_key();
-                println!("\x1b[?1049l");
+                better_print("\x1b[?1049l");
             }
         }
     }
@@ -528,6 +528,10 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
 /// Shows the hints from the [`QuestionDetail`] automatically.
 ///
 /// Run [`QuestionDetail::get_input`] when user press enter while highlighting the question's hint.
+///
+/// # Panics
+///
+/// Panics when the runtime environment is not an interactive terminal.
 ///
 /// # Examples
 ///

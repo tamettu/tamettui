@@ -1,7 +1,7 @@
 use crate::EnterResult::OkEnter;
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::{EnterResult, Guard, RawGuard, check_environment, get_key};
+use crate::{EnterResult, Guard, RawGuard, better_print, check_environment, get_key};
 use crossterm::event::{KeyCode, KeyEventKind};
 use crossterm::terminal;
 use std::fmt::Write as _;
@@ -121,44 +121,34 @@ impl<'a> MenuOutfit<'a> {
         total_page: usize,
         width: usize,
         title: &str,
+        buf_text: &mut String,
     ) {
+        buf_text.clear();
         let width_for_highlight = width + self.cursor.width();
         let width_add_gap = width + self.cursor.width() + 2;
-        let mut full_text = String::with_capacity(1500);
         //------ ------------ ------- ------------ ------------ ------------ ----------
         let next_line = format!("\r\n\x1b[{c}C");
-        let top = &format!(
-            "\x1b[{h}H\x1b[{c}C{}{next_line}\
-            \x1b[{}m{next_line}\
-            {}{}{}\x1b[0m{next_line}",
-            title,
-            self.case_color,
-            self.box_case.box_top_left,
-            self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, self.box_case.box_hor),
-            self.box_case.box_top_right,
-        );
-        let bottom = &format!(
-            "\x1b[{}m{}{}{}\x1b[0m{next_line}",
-            self.case_color,
-            self.box_case.box_bottom_left,
-            self.add_padding_to_text(
-                &format!(" (p.{curr_page}/{total_page}) "),
-                width_add_gap,
-                self.box_case.box_hor,
-            ),
-            self.box_case.box_bottom_right,
-        );
         let middle = &format!(
             "\x1b[{}m{vec}{}{vec}\x1b[0m{next_line}",
             self.case_color,
             " ".repeat(width_add_gap),
             vec = self.box_case.box_vec,
         );
+        let _ = write!(
+            buf_text,
+            "\x1b[{h}H\x1b[{c}C{}{next_line}\
+            \x1b[{}m{next_line}\
+            {}{}{}\x1b[0m{next_line}{middle}",
+            title,
+            self.case_color,
+            self.box_case.box_top_left,
+            self.add_padding_to_text(" (⏴a|d⏵) ", width_add_gap, self.box_case.box_hor),
+            self.box_case.box_top_right,
+        );
         //------ ------------ ------- ------------ ------------ ------------ ----------
-        full_text.push_str(&format!("{}{}", top, middle));
         options.iter().enumerate().for_each(|(idx,choice)| {
             let _ = write!(
-                full_text,
+                buf_text,
                 "\x1b[{c}m{vec} \x1b[0m\x1b[{t}m\x1b[{h}m{}\x1b[0m\x1b[{c}m {vec}\x1b[0m{next_line}{middle}",
                 self.add_padding_to_text(
                     &format!("{}{}", if curr_index == idx { self.cursor } else { "" }, choice),
@@ -178,22 +168,36 @@ impl<'a> MenuOutfit<'a> {
         //------ ------------ ------- ------------ ------------ ------------ ----------
         if self.max_choices_per_page as usize > options.len() {
             for _ in (options.len())..self.max_choices_per_page as usize {
-                let _ = write!(full_text, "{}", middle);
-                let _ = write!(full_text, "{}", middle);
+                let _ = write!(buf_text, "{}", middle);
+                let _ = write!(buf_text, "{}", middle);
             }
         }
         //------ ------------ ------- ------------ ------------ ------------ ----------
-        full_text.push_str(bottom);
-        print!("{full_text}");
-        let _ = stdout().flush();
+        let _ = write!(
+            buf_text,
+            "\x1b[{}m{}{}{}\x1b[0m{next_line}",
+            self.case_color,
+            self.box_case.box_bottom_left,
+            self.add_padding_to_text(
+                &format!(" (p.{curr_page}/{total_page}) "),
+                width_add_gap,
+                self.box_case.box_hor,
+            ),
+            self.box_case.box_bottom_right,
+        );
+        better_print(&buf_text);
     }
 }
 /// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
 ///
+/// # Panics
+///
+/// Panics when the runtime environment is not an interactive terminal.
+///
 /// # Examples
 ///
 /// ```no_run
-/// use tamettu::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
 ///
 /// let menu_outfit = MenuOutfit::default();
 /// let options = ["apple","orange","raspberry"];
@@ -219,11 +223,10 @@ pub fn menu(
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
     let _close_7_guard = Guard::new(|| {
-        print!("\x1b[?7h\x1b[?25h");
-        let _ = stdout().flush();
+        better_print("\x1b[?7h\x1b[?25h");
     });
-    print!("\x1b[?7l\x1b[?25l");
-    let _ = stdout().flush();
+    better_print("\x1b[?7l\x1b[?25l");
+    let mut buf_text = String::new();
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
         );
@@ -247,6 +250,7 @@ pub fn menu(
             total_page,
             width,
             title,
+            &mut buf_text,
         );
         //------ ------------ ------- ------------ ------------ ------------ ----------
         match get_key() {
