@@ -1,8 +1,8 @@
 #[macro_use]
 mod macros;
-use std::io::{IsTerminal, Write as _, stdin, stdout};
 
-use crossterm::terminal;
+use crossterm::terminal::{self, enable_raw_mode, is_raw_mode_enabled};
+use std::io::{IsTerminal, Read, Write as _, stdin, stdout};
 mod box_case;
 mod color;
 mod get_input;
@@ -99,4 +99,29 @@ fn print_flush(text: &str) {
     let mut out = stdout().lock();
     let _ = out.write_all(text.as_bytes());
     let _ = out.flush();
+}
+
+fn is_dec_1049h() -> bool {
+    let _rg = if !is_raw_mode_enabled().unwrap_or(false) {
+        let _ = enable_raw_mode();
+        Some(RawGuard::new())
+    } else {
+        None
+    };
+    let mut s_out = stdout();
+    let mut s_in = stdin();
+    let _ = s_out.write_all(b"\x1b[?1049$p\x1b[c");
+    let _ = stdout().flush();
+    let mut response: Vec<u8> = Vec::with_capacity(128);
+    let mut buf = [0u8; 1];
+    while s_in.read(&mut buf).is_ok_and(|u| u > 0) {
+        response.push(buf[0]);
+        if response.ends_with(b"c") {
+            break;
+        }
+        if response.len() > 128 {
+            return false;
+        }
+    }
+    response.windows(3).any(|w| w == b"1$y")
 }

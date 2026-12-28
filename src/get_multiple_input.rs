@@ -651,22 +651,25 @@ impl<'a> QuestionDetail<'a> {
     /// Adds no empty condition to text input question.
     ///
     /// For more detail, please proceed to [`QuestionDetail::new_typing`]
-    pub fn with_require_no_empty_msg(self, err_msg: String) -> Self {
-        self.with_require(req!(|s| !s.trim().is_empty(), err_msg))
+    pub fn with_require_no_empty_msg(self, err_msg: impl Into<String>) -> Self {
+        self.with_require(req!(|s| !s.trim().is_empty(), err_msg.into()))
     }
     /// Same as [`QuestionDetail::with_require_no_empty_msg`], but no custom error message
     pub fn with_require_no_empty(self) -> Self {
-        self.with_require_no_empty_msg("Input cannot be empty".into())
+        self.with_require_no_empty_msg("Input cannot be empty")
     }
     /// Adds digits only condition to text input question.
     ///
     /// For more detail, please proceed to [`QuestionDetail::new_typing`]
-    pub fn with_require_digits_msg(self, err_msg: String) -> Self {
-        self.with_require(req!(|s| s.chars().all(|s| s.is_ascii_digit()), err_msg))
+    pub fn with_require_digits_msg(self, err_msg: impl Into<String>) -> Self {
+        self.with_require(req!(
+            |s| s.chars().all(|s| s.is_ascii_digit()),
+            err_msg.into()
+        ))
     }
     /// Same as [`QuestionDetail::with_require_digits_msg`], but no custom error message
     pub fn with_require_digits(self) -> Self {
-        self.with_require_digits_msg("Input can only be digits".into())
+        self.with_require_digits_msg("Input can only be digits")
     }
     /// Adds limited range (numbers) condition to text input question.
     ///
@@ -674,11 +677,11 @@ impl<'a> QuestionDetail<'a> {
     pub fn with_require_range_msg<R: RangeBounds<usize> + 'a>(
         self,
         range: R,
-        err_msg: String,
+        err_msg: impl Into<String>,
     ) -> Self {
         self.with_require(req!(
             move |s| s.trim().parse::<usize>().is_ok_and(|i| range.contains(&i)),
-            err_msg
+            err_msg.into()
         ))
     }
     /// Same as [`QuestionDetail::with_require_range_msg`], but no custom error message
@@ -806,12 +809,22 @@ impl<'a> QuestionDetail<'a> {
     }
     /// Marks the special option by the `option's text` and run custom fn
     ///
+    /// # Panics
+    ///
+    /// panics when menu options does not include option.
+    ///  
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'static,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
+            if !mc.choices.contains(&option) {
+                panic!(
+                    "\x1b[31m[Err In .on_select()]\x1b[0m Options: {:?} does not include Option: [{}]",
+                    mc.choices, option
+                );
+            }
             mc.special_options.push(SpecialOptionCallFn {
                 option: Text(option),
                 call_when_match: Rc::new(action),
@@ -821,12 +834,23 @@ impl<'a> QuestionDetail<'a> {
     }
     /// Same as [`QuestionDetail::on_select`], but marks the special option by the `option's index`.
     ///
+    /// # Panics
+    ///
+    /// panics when menu idx out of menu options index
+    ///
     /// not recommend to use idx unless you are smart python coder.
     pub fn on_select_idx<F>(mut self, idx: usize, action: F) -> Self
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'static,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
+            if mc.choices.len() <= idx {
+                panic!(
+                    "\x1b[31m[Err In .on_select_idx()]\x1b[0m index: [{}] is out of the max menu index: [{}]",
+                    idx,
+                    mc.choices.len().saturating_sub(1)
+                );
+            }
             mc.special_options.push(SpecialOptionCallFn {
                 option: Idx(idx),
                 call_when_match: Rc::new(action),
