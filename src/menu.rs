@@ -338,6 +338,7 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
     c: u16,
     title: &str,
     select_limit: R,
+    curr_selected: Option<&[usize]>,
 ) -> EnterResult<Vec<usize>> {
     check_environment();
     let _rg = RawGuard::new();
@@ -391,6 +392,12 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
     let total_page = pages.len() - 1;
     let mut all_selected: Vec<Vec<bool>> =
         pages.iter().map(|page| vec![false; page.len()]).collect();
+    if let Some(cs) = curr_selected {
+        cs.iter().for_each(|&c| {
+            all_selected[c / max_option_qty_per_page][c % max_option_qty_per_page] = true;
+        });
+        total_selcte += cs.len();
+    }
     //------ ------------ ------- ------------ ------------ ------------ ----------
     loop {
         menu_outfit.show_menu_map(
@@ -409,9 +416,10 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
         let is_pass = select_limit.contains(&total_selcte);
         let _ = write!(
             buf_text,
-            "\x1b[{};{}H\x1b[K[Tap]: hint",
+            "\x1b[{};{}H\x1b[K\x1b[{}m[Tab]: hint",
             h + 2,
-            c + width as u16 + 6
+            c + width as u16 + 6,
+            menu_outfit.text_color
         );
         let _ = write!(
             buf_text,
@@ -425,8 +433,8 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
         }
         let _ = write!(
             buf_text,
-            "{next_line_near_menu}\x1b[K[Valid]: \x1b[1m\x1b[{}m▐{}\x1b[0m\
-            {next_line_near_menu}\x1b[Kselected qty: {}",
+            "{next_line_near_menu}\x1b[K[Valid]: \x1b[1m\x1b[{}m▐{}\x1b[22m\
+            {next_line_near_menu}\x1b[Kselected qty: {}\x1b[0m",
             if is_pass { 32 } else { 31 },
             if is_pass {
                 "█████▌"
@@ -453,23 +461,37 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
                         start_idx += pages[page_idx].len();
                     }
                     buf_text.clear();
-                    let _ = write!(buf_text, "\x1b[2J\r\nYou Selected:\r\n");
+                    let _ = write!(
+                        buf_text,
+                        "\x1b[2J\x1b[{}m\x1b[{h};{c}H{next_line}You Selected:",
+                        menu_outfit.text_color
+                    );
+                    let mut start_idx = 0;
                     all_selected
                         .iter()
                         .enumerate()
                         .for_each(|(page_idx, page)| {
-                            let _ = write!(buf_text, "\r\t• Page {page_idx}: ");
+                            let old_page_len = buf_text.len();
+                            let _ =
+                                write!(buf_text, "{next_line}  • Page \x1b[4m{page_idx}\x1b[24m: ");
                             page.iter().enumerate().for_each(|(idx, &is_selected)| {
                                 if is_selected {
-                                    let _ = write!(buf_text, " {},", idx);
+                                    let _ = write!(
+                                        buf_text,
+                                        "{next_line}  ├──• {}",
+                                        options[start_idx + idx]
+                                    );
                                 }
                             });
-                            buf_text.pop();
-                            let _ = write!(buf_text, "\r\n");
+                            start_idx += pages[page_idx].len();
+                            if let Some(idx) = buf_text[old_page_len..].rfind('├') {
+                                let abs_idx = old_page_len + idx;
+                                buf_text.replace_range(abs_idx..abs_idx + '├'.len_utf8(), "└");
+                            }
                         });
                     println!(
-                        "\x1b[1H{}\r\nPress \x1b[1m[Enter]\x1b[0m to continue\r\n\
-                        Press \x1b[1m[{}]\x1b[0m to edit the selection",
+                        "{}{next_line}Press \x1b[1m[Enter]\x1b[22m to continue\
+                        {next_line}Press \x1b[1m[{}]\x1b[22m to edit the selection\x1b[0m",
                         buf_text, menu_outfit.quit_key
                     );
                     loop {
@@ -496,10 +518,11 @@ pub fn multi_select<'a, R: RangeBounds<usize> + 'a>(
                     buf_text.clear();
                     let _ = write!(
                         buf_text,
-                        "\x1b[2J\x1b[1;{c}H{:<max_hint_width$}: select\
+                        "\x1b[2J\x1b[{h};{c}H\x1b[{}m{:<max_hint_width$}: select\
                         {next_line}[{}]{:<a$}: quit / close hint\
                         {next_line}{:<max_hint_width$}: confirm\
-                        {next_line}{:<max_hint_width$}: close hint",
+                        {next_line}{:<max_hint_width$}: close hint\x1b[0m",
+                        menu_outfit.text_color,
                         "[Space]",
                         menu_outfit.quit_key,
                         "",

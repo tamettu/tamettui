@@ -2,9 +2,9 @@ mod test_menu;
 use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
-    BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed, menu, multi_select,
-    req,
+    BoxCaseOutfit, Color, EnterResult::OkEnter, KeyCode::Esc, MenuOutfit, Picture, QuestionDetail,
+    TextBarOutfit, get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed,
+    menu, multi_select, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -16,10 +16,25 @@ fn main() {
         7,
     );
 
+    let options = ["0", "1", "2", "3"];
+
+    let mut q = QuestionDetail::new_multi_select(
+        "Chain conflict trap test: ",
+        MenuOutfit::cyberpunk_2077().max_choices_per_page(2),
+        &options,
+    )
+    .with_require_qty(1..=4)
+    // 規則 1：0 不能配 1
+    .with_require_conflict(0, &[1])
+    // 規則 2：2 不能配 3
+    .with_require_conflict(2, &[3]);
+
     // get input like coding with python
     let name = get_input("What is your name? ") //omg lsp, my mon is just 14'
         .unwrap_or("Femboy".to_string());
     println!("hello {name}");
+    inputs!(Esc, q);
+    panic!();
 
     // get input but easy to edit
     let hint = "How old are you? ";
@@ -208,14 +223,4 @@ fn main() {
         email,
         emergency_contact_phone_number
     );
-    let test = multi_select(menu_outfit, genders, 1, 1, "test", 1..3);
-    if let OkEnter(a) = test {
-        println!(
-            "{}",
-            a.iter()
-                .map(|&idx| genders[idx])
-                .collect::<Vec<&str>>()
-                .join(" | ")
-        );
-    }
 }
