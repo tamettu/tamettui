@@ -237,13 +237,3 @@ impl<'a> QuestionDetail<'a> {
         }
     }
 }
-fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
-    all_questions
-        .iter()
-        .map(|question| match &question.enter_require {
-            Typing(typ_detial) => typ_detial.get_first_err(&question.curr_input).is_none(),
-            MultipleChoice(_) => !question.curr_input.is_empty(),
-            EnterRequire::MultiSelect(_) => !question.curr_input.is_empty(),
-        })
-        .collect()
-}

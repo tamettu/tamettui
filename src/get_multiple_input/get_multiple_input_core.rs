@@ -1,17 +1,25 @@
-use std::borrow::Cow;
-
-use crossterm::{event::KeyCode, terminal};
-use unicode_width::UnicodeWidthStr;
-
 use crate::{
     Color,
     EnterResult::{self, InvalidEnter, OkEnter, Quit},
     Guard, MenuOutfit, Picture, QuestionDetail, RawGuard, get_key,
-    get_multiple_input::get_all_is_pass,
+    get_multiple_input::EnterRequire::{self, MultipleChoice, Typing},
     menu,
     utils::{check_environment, print_flush},
 };
+use crossterm::{event::KeyCode, terminal};
+use std::borrow::Cow;
+use unicode_width::UnicodeWidthStr;
 
+fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
+    all_questions
+        .iter()
+        .map(|question| match &question.enter_require {
+            Typing(typ_detial) => typ_detial.get_first_err(&question.curr_input).is_none(),
+            MultipleChoice(_) => !question.curr_input.is_empty(),
+            EnterRequire::MultiSelect(_) => !question.curr_input.is_empty(),
+        })
+        .collect()
+}
 fn get_multiple_input_base<F: Fn()>(
     show_img: F,
     all_questions: &mut [&mut QuestionDetail],
@@ -198,7 +206,6 @@ fn get_page_option_range_if_too_long<'a>(
     if (start_idx as usize) < questions_amount {
         new_page_idxs.push((start_idx, questions_amount as u16 - 1))
     }
-
     new_page_idxs
 }
 fn get_multiple_input_fixed_size_base<F: Fn()>(
