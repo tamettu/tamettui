@@ -75,8 +75,11 @@ impl<'a> TextBarOutfit<'a> {
         bar_color: Color,
         bar_length: u16,
         quit_key: KeyCode,
-        bar_case: Option<BoxCaseOutfit<'a>>,
         bar_case_color: Color,
+    }
+    pub fn bar_case(mut self, box_case: BoxCaseOutfit<'a>) -> Self {
+        self.bar_case = Some(box_case);
+        self
     }
     fn add_padding_to_text(&self, curr_text: Option<&str>) -> String {
         let max_width = self.bar_length.max(3) as usize;
@@ -276,6 +279,9 @@ fn get_input_text_bar_base(
                     if curr_index != 0 {
                         full_message.remove(curr_index - 1);
                         curr_index -= 1;
+                    }
+                    if let SingleInput = input_mode {
+                        return OkEnter(full_message.iter().collect());
                     }
                 }
                 if key.code == KeyCode::Left {

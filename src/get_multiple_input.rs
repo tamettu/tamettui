@@ -5,7 +5,7 @@ mod typing;
 use crate::{
     EnterResult::{self, InvalidEnter, OkEnter, Quit},
     get_input::TextBarOutfit,
-    get_multiple_input::EnterRequire::{MultiSelect, MultipleChoice, Typing},
+    get_multiple_input::EnterRequire::MultiSelect,
     menu::MenuOutfit,
     print_flush,
 };
@@ -73,11 +73,11 @@ impl<'a> Picture<'a> {
 }
 //------ ------------ --------- Multiple Choice ------- ------------ ----------
 #[derive(Clone)]
-struct SpecialOptionCallFn {
+struct SpecialOptionCallFn<'a> {
     option_idx: usize,
-    call_when_match: Rc<dyn Fn(u16, u16) -> EnterResult<String> + 'static>,
+    call_when_match: Rc<dyn Fn(u16, u16) -> EnterResult<String> + 'a>,
 }
-impl fmt::Debug for SpecialOptionCallFn {
+impl fmt::Debug for SpecialOptionCallFn<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SpecialOptionCallFn")
             .field("option", &self.option_idx)
@@ -89,7 +89,7 @@ impl fmt::Debug for SpecialOptionCallFn {
 struct MultipleChoiceDetail<'a> {
     menu_outfit: MenuOutfit<'a>,
     choices: &'a [&'a str],
-    special_options: Vec<SpecialOptionCallFn>,
+    special_options: Vec<SpecialOptionCallFn<'a>>,
 }
 //------ ------------ ------- ------ Typing ----------- ------------ ----------
 #[derive(Clone)]

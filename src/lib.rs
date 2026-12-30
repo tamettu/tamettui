@@ -18,6 +18,9 @@ pub use get_multiple_input::{
     Picture, QuestionDetail, get_multiple_input, get_multiple_input_fixed_size,
     get_multiple_input_picture, get_multiple_input_picture_fixed_size,
 };
-pub use menu::{MenuOutfit, menu, multi_select};
+pub use menu::{
+    MenuOutfit, menu, menu_with_custom_search, menu_with_search, multi_select,
+    multi_select_with_custom_search, multi_select_with_search,
+};
 pub use utils::{EnterResult, Guard, RawGuard};
-use utils::{check_environment, is_dec_1049h, print_flush};
+use utils::{check_environment, print_flush};

@@ -49,7 +49,7 @@ impl<'a> QuestionDetail<'a> {
             h,
             c,
             "",
-            multi_select_data.select_limit,
+            &multi_select_data.select_limit,
             Some(&multi_select_data.curr_input),
         )
         .and_then(|answers| {

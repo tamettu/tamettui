@@ -17,7 +17,7 @@ enum PreviewAction {
 fn main() {
     let text_outfit = TextBarOutfit::default()
         .bar_length(14)
-        .bar_case(Some(BoxCaseOutfit::default()));
+        .bar_case(BoxCaseOutfit::default());
 
     let mut box_style = QuestionDetail::new_menu(
         "Box Style > ",
@@ -194,7 +194,7 @@ fn preview_and_decide(outfit: &MenuOutfit) -> PreviewAction {
 fn save_theme_flow(outfit: &MenuOutfit) {
     let name_bar_outfit = TextBarOutfit::default()
         .bar_length(25)
-        .bar_case(Some(BoxCaseOutfit::default()));
+        .bar_case(BoxCaseOutfit::default());
 
     loop {
         print!(

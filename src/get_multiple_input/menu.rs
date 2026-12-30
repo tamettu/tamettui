@@ -68,7 +68,7 @@ impl<'a> QuestionDetail<'a> {
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
     where
-        F: Fn(u16, u16) -> EnterResult<String> + 'static,
+        F: Fn(u16, u16) -> EnterResult<String> + 'a,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
             mc.special_options.push(SpecialOptionCallFn {
@@ -97,7 +97,7 @@ impl<'a> QuestionDetail<'a> {
     /// not recommend to use idx unless you are smart python coder.
     pub fn on_select_idx<F>(mut self, idx: usize, action: F) -> Self
     where
-        F: Fn(u16, u16) -> EnterResult<String> + 'static,
+        F: Fn(u16, u16) -> EnterResult<String> + 'a,
     {
         if let MultipleChoice(mc) = &mut self.enter_require {
             if mc.choices.len() <= idx {

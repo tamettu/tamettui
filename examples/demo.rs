@@ -4,7 +4,7 @@ use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, KeyCode::Esc, MenuOutfit, Picture, QuestionDetail,
     TextBarOutfit, get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed,
-    menu, multi_select, req,
+    menu, multi_select_with_search, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -15,26 +15,25 @@ fn main() {
         30,
         7,
     );
-
-    let options = ["0", "1", "2", "3"];
-
-    let mut q = QuestionDetail::new_multi_select(
-        "Chain conflict trap test: ",
-        MenuOutfit::cyberpunk_2077().max_choices_per_page(2),
-        &options,
-    )
-    .with_require_qty(1..=4)
-    // 規則 1：0 不能配 1
-    .with_require_conflict(0, &[1])
-    // 規則 2：2 不能配 3
-    .with_require_conflict(2, &[3]);
+    // Test Place Start
+    let idk = ["1", "2", "3", "Empty", "Empty"];
+    let result = multi_select_with_search(
+        MenuOutfit::cyberpunk_2077(),
+        &idk,
+        1,
+        1,
+        "IDK",
+        &(2..),
+        None,
+    );
+    println!("{:?}", result);
+    panic!();
+    // Test Place End
 
     // get input like coding with python
     let name = get_input("What is your name? ") //omg lsp, my mon is just 14'
         .unwrap_or("Femboy".to_string());
     println!("hello {name}");
-    inputs!(Esc, q);
-    panic!();
 
     // get input but easy to edit
     let hint = "How old are you? ";
@@ -86,9 +85,10 @@ fn main() {
 
     // ask multiple question
     // sutible for SQL (i actually don't know is it sutible, i never work on IT stuffs)
+    let genders = ["Male", "Female", "Other", "N/A"];
     let basic_text_outfit = TextBarOutfit::default()
         .bar_length(10)
-        .bar_case(Some(BoxCaseOutfit::default()))
+        .bar_case(BoxCaseOutfit::default())
         .bar_color(
             bar_color
                 .map(|c| text_bar_colors_val[c])
@@ -111,16 +111,15 @@ fn main() {
         ));
 
     // Showcase `.on_select` matching by option text
-    let genders = &["Male", "Female", "Other", "N/A"];
     let mut gender = QuestionDetail::new_menu(
         "Please choose your gender (try 'Other'!) ",
         MenuOutfit::witchspring_r(),
-        genders,
+        &genders,
     )
     .on_select("Other", |h, c| {
         let custom_bar = TextBarOutfit::default()
             .bar_length(14)
-            .bar_case(Some(BoxCaseOutfit::double_lines()));
+            .bar_case(BoxCaseOutfit::double_lines());
         get_input_text_bar(custom_bar, h, c, None)
     });
 
@@ -193,7 +192,7 @@ fn main() {
         .text_color(Color::Ansi(7))
         .bar_color(Color::BackgroundRgb(220, 100, 31))
         .bar_length(15)
-        .bar_case(Some(BoxCaseOutfit::default()));
+        .bar_case(BoxCaseOutfit::default());
     id = id.with_empty_input().textbar_outfit(text_bar_outfit);
     name = name.with_empty_input().textbar_outfit(text_bar_outfit);
     // Showcase `.on_select_idx` matching by index (capturing `menu_outfit` via `move`!)
@@ -203,7 +202,7 @@ fn main() {
         .on_select_idx(2, move |h, c| {
             let custom_bar = TextBarOutfit::default()
                 .bar_length(14)
-                .bar_case(Some(BoxCaseOutfit::double_lines()))
+                .bar_case(BoxCaseOutfit::double_lines())
                 .bar_color(menu_outfit.highlight_color);
             get_input_text_bar(custom_bar, h, c, None)
         });

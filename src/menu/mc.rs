@@ -1,47 +1,26 @@
+use crate::{
+    EnterResult::{self, OkEnter},
+    Guard, MenuOutfit, RawGuard, TextBarOutfit, get_key,
+    menu::{move_page_or_idx, search_option_for_menu},
+    utils::{check_environment, print_flush},
+};
 use crossterm::{
     event::{KeyCode, KeyEventKind},
     terminal,
 };
 use unicode_width::UnicodeWidthStr;
 
-use crate::{
-    EnterResult::{self, OkEnter},
-    Guard, MenuOutfit, RawGuard, get_key,
-    menu::move_page_or_idx,
-    utils::{check_environment, print_flush},
-};
-
-/// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
-///
-/// # Panics
-///
-/// Panics when the runtime environment is not an interactive terminal.
-///
-/// # Examples
-///
-/// ```no_run
-/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
-///
-/// let menu_outfit = MenuOutfit::default();
-/// let options = ["apple","orange","raspberry"];
-/// let result = menu(menu_outfit,
-///     &options,
-///     10,
-///     10,
-///     "Please select a fruit");
-/// match result {
-///    OkEnter(opt) => println!("User selected {opt}!"),
-///    Quit => println!("User Quit"),
-///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
-/// }
-/// ```
-pub fn menu(
+fn menu_base<const WITH_SEARCH: bool>(
     menu_outfit: MenuOutfit,
     options: &[&str],
     h: u16,
     c: u16,
     title: &str,
+    search_bar: Option<TextBarOutfit>,
 ) -> EnterResult<usize> {
+    if options.is_empty() {
+        panic!("\x1b[31m[Err In Menu fn init]\x1b[0m: provided empty options")
+    }
     check_environment();
     let _rg = RawGuard::new();
     let _ = terminal::enable_raw_mode();
@@ -95,6 +74,18 @@ pub fn menu(
                     );
                 }
                 a => {
+                    if WITH_SEARCH {
+                        return search_option_for_menu(
+                            h,
+                            c,
+                            options,
+                            menu_outfit,
+                            title,
+                            width as u16,
+                            search_bar.expect("search_bar must be Some when WITH_SEARCH is true"),
+                            &mut buf_text,
+                        );
+                    }
                     let temp_cur_page = curr_page;
                     move_page_or_idx(
                         &mut curr_page,
@@ -109,4 +100,68 @@ pub fn menu(
         };
         //------ ------------ ------- ------------ ------------ ------------ ----------
     }
+}
+/// Draws the menu, paginates the options, and allows the user to select an option in raw mode.
+///
+/// # Panics
+///
+/// * Panics when the runtime environment is not an interactive terminal.
+/// * Panics when the options is empty.
+///
+/// # Examples
+///
+/// ```no_run
+/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+///
+/// let menu_outfit = MenuOutfit::default();
+/// let options = ["apple","orange","raspberry"];
+/// let result = menu(menu_outfit,
+///     &options,
+///     10,
+///     10,
+///     "Please select a fruit");
+/// match result {
+///    OkEnter(opt) => println!("User selected {opt}!"),
+///    Quit => println!("User Quit"),
+///    InvalidEnter(err_msg) => println!("Error: {err_msg}"),
+/// }
+/// ```
+pub fn menu(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+) -> EnterResult<usize> {
+    menu_base::<false>(menu_outfit, options, h, c, title, None)
+}
+/// Same as [`menu_with_search`], but allows custimizing the search bar
+pub fn menu_with_custom_search(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+    search_bar_outfit: TextBarOutfit,
+) -> EnterResult<usize> {
+    menu_base::<true>(menu_outfit, options, h, c, title, Some(search_bar_outfit))
+}
+/// Same as [`menu`], but pressing `F` opens a search bar to filter options
+pub fn menu_with_search(
+    menu_outfit: MenuOutfit,
+    options: &[&str],
+    h: u16,
+    c: u16,
+    title: &str,
+) -> EnterResult<usize> {
+    let search_bar_outfit = TextBarOutfit::new(
+        '|',
+        menu_outfit.text_color,
+        menu_outfit.highlight_color,
+        15,
+        menu_outfit.quit_key,
+        Some(menu_outfit.box_case),
+        menu_outfit.case_color,
+    );
+    menu_with_custom_search(menu_outfit, options, h, c, title, search_bar_outfit)
 }

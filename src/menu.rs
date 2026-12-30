@@ -1,11 +1,14 @@
 mod mc;
 mod multi_select;
+mod options_filter;
+
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::print_flush;
+use crate::{TextBarOutfit, print_flush};
 use crossterm::event::KeyCode;
 pub use mc::*;
 pub use multi_select::*;
+use options_filter::*;
 use std::fmt::Write as _;
 use unicode_width::UnicodeWidthStr;
 /// Defines the menu look for [`menu`].
