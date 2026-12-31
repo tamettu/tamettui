@@ -35,8 +35,8 @@ pub(crate) fn search_option<'a>(
     let mut curr_input = String::new();
     let mut curr_options = options.iter().cloned().collect::<Vec<&str>>();
     let mut idxs = Vec::new();
-    let near_menu_pos = max_menu_width + 6;
-    let menu_bottom_pos = menu_outfit.max_choices_per_page * 2 + 3;
+    let near_menu_pos = c + max_menu_width + 6;
+    let menu_bottom_pos = h + menu_outfit.max_choices_per_page * 2 + 2;
     loop {
         let pages: Vec<&[&str]> = options
             .chunks(menu_outfit.max_choices_per_page as usize)

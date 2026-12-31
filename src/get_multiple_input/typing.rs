@@ -9,14 +9,11 @@ use unicode_width::UnicodeWidthStr;
 use crate::{
     EnterResult::{self, InvalidEnter, OkEnter},
     QuestionDetail, TextBarOutfit, get_input_text_bar,
-    get_multiple_input::{
-        EnterRequire::{self, Typing},
-        TypingDetail,
-    },
+    get_multiple_input::{EnterRequire, TypingDetail},
 };
 
 // [typing]
-impl<'a> QuestionDetail<'a> {
+impl<'a> QuestionDetail<'a, TypingDetail<'a>> {
     /// Creates Text Input Question
     ///
     /// # Examples
@@ -34,7 +31,10 @@ impl<'a> QuestionDetail<'a> {
     ///     .with_require_range(1000..=1000); // won't panic even without checking digits first
     /// ```
     pub fn new_typing(hint: &'a str, textbar_outfit: TextBarOutfit<'a>) -> Self {
-        let enter_require = EnterRequire::new_typing(textbar_outfit);
+        let enter_require = TypingDetail {
+            textbar_outfit,
+            requires: Vec::new(),
+        };
         QuestionDetail {
             enter_require,
             hint: Cow::Borrowed(hint),
@@ -43,9 +43,7 @@ impl<'a> QuestionDetail<'a> {
     }
     /// Changes `textbar_outfit` of the question
     pub fn textbar_outfit(mut self, textbar_outfit: TextBarOutfit<'a>) -> Self {
-        if let Typing(typ) = &mut self.enter_require {
-            typ.textbar_outfit = textbar_outfit
-        }
+        self.enter_require.textbar_outfit = textbar_outfit;
         self
     }
     /// Adds custom condition to text input question.
@@ -55,9 +53,7 @@ impl<'a> QuestionDetail<'a> {
     where
         F: Fn(&str) -> Result<(), String> + 'a,
     {
-        if let Typing(typ) = &mut self.enter_require {
-            typ.requires.push(Rc::new(require));
-        }
+        self.enter_require.requires.push(Rc::new(require));
         self
     }
     /// Adds no empty condition to text input question.
@@ -171,16 +167,25 @@ impl<'a> QuestionDetail<'a> {
         })
     }
     pub(super) fn get_typing(
-        typing_detial: &TypingDetail<'a>,
+        &self,
         h: u16,
         c: u16,
         curr_input: Option<&str>,
     ) -> EnterResult<String> {
-        get_input_text_bar(typing_detial.textbar_outfit, h, c, curr_input).and_then(|ans| {
-            match typing_detial.get_first_err(&ans) {
+        get_input_text_bar(self.enter_require.textbar_outfit, h, c, curr_input).and_then(|ans| {
+            match self.enter_require.get_first_err(&ans) {
                 Some(err_message) => InvalidEnter(err_message),
                 None => OkEnter(ans),
             }
         })
+    }
+}
+impl<'a> From<QuestionDetail<'a, TypingDetail<'a>>> for QuestionDetail<'a, EnterRequire<'a>> {
+    fn from(q: QuestionDetail<'a, TypingDetail<'a>>) -> Self {
+        QuestionDetail {
+            hint: q.hint,
+            curr_input: q.curr_input,
+            enter_require: EnterRequire::Typing(q.enter_require),
+        }
     }
 }

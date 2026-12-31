@@ -46,6 +46,13 @@ fn menu_base<const WITH_SEARCH: bool>(
     let mut curr_page = 0;
     let pages: Vec<&[&str]> = options.chunks(max_option_qty_per_page).collect();
     let total_page = pages.len() - 1;
+    let title = &format!(
+        "{}\x1b[{};{}H\x1b[{}m[F]: search\x1b[0m\x1b[{h}H",
+        title,
+        h + 2,
+        c as usize + width + 5,
+        menu_outfit.text_color
+    );
     //------ ------------ ------- ------------ ------------ ------------ ----------
     loop {
         menu_outfit.show_menu_map(
@@ -74,8 +81,8 @@ fn menu_base<const WITH_SEARCH: bool>(
                     );
                 }
                 a => {
-                    if WITH_SEARCH {
-                        return search_option_for_menu(
+                    if a == KeyCode::Char('F') && WITH_SEARCH {
+                        if let OkEnter(result) = search_option_for_menu(
                             h,
                             c,
                             options,
@@ -84,7 +91,9 @@ fn menu_base<const WITH_SEARCH: bool>(
                             width as u16,
                             search_bar.expect("search_bar must be Some when WITH_SEARCH is true"),
                             &mut buf_text,
-                        );
+                        ) {
+                            return OkEnter(result);
+                        };
                     }
                     let temp_cur_page = curr_page;
                     move_page_or_idx(

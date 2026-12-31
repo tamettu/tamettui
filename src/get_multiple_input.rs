@@ -5,7 +5,7 @@ mod typing;
 use crate::{
     EnterResult::{self, InvalidEnter, OkEnter, Quit},
     get_input::TextBarOutfit,
-    get_multiple_input::EnterRequire::MultiSelect,
+    get_multiple_input::{EnterRequire::MultiSelect, SearchMode::NoSearch},
     menu::MenuOutfit,
     print_flush,
 };
@@ -18,6 +18,13 @@ use std::{
     ops::Bound,
     rc::Rc,
 };
+//------ ------------- Search Mode for menu & multi-select --------- ----------
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
+enum SearchMode<'a> {
+    NoSearch,
+    WithSearch,
+    WithCustomSearch(TextBarOutfit<'a>),
+}
 //------ ------------ ------- ------ Picture ---------- ------------ ----------
 /// Defines the picture for [`get_multiple_input`] / [`inputspic!`] / [`inputspic_fixed!`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -90,6 +97,7 @@ struct MultipleChoiceDetail<'a> {
     menu_outfit: MenuOutfit<'a>,
     choices: &'a [&'a str],
     special_options: Vec<SpecialOptionCallFn<'a>>,
+    search_mode: SearchMode<'a>,
 }
 //------ ------------ ------- ------ Typing ----------- ------------ ----------
 #[derive(Clone)]
@@ -122,7 +130,8 @@ struct MultiSelectDetail<'a> {
     choices: &'a [&'a str],
     select_limit: (Bound<usize>, Bound<usize>),
     conflicts: Vec<(usize, Vec<usize>)>,
-    curr_input: Vec<usize>,
+    curr_selected: Vec<usize>,
+    search_mode: SearchMode<'a>,
 }
 //------ ------------ -------- Enter Require ----------- ---------- -----------
 #[derive(Debug, Clone)]
@@ -143,6 +152,7 @@ impl<'a> EnterRequire<'a> {
             menu_outfit,
             choices,
             special_options: Vec::new(),
+            search_mode: NoSearch,
         })
     }
     fn new_multi_select(menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
@@ -151,7 +161,8 @@ impl<'a> EnterRequire<'a> {
             choices,
             select_limit: (Bound::Unbounded, Bound::Unbounded),
             conflicts: Vec::new(),
-            curr_input: Vec::new(),
+            curr_selected: Vec::new(),
+            search_mode: NoSearch,
         })
     }
 }
@@ -161,19 +172,19 @@ impl<'a> EnterRequire<'a> {
 /// * Create a Text input question: [`QuestionDetail::new_typing`]
 /// * Create a Multiple-choice question: [`QuestionDetail::new_menu`]
 #[derive(Debug, Clone)]
-pub struct QuestionDetail<'a> {
-    enter_require: EnterRequire<'a>,
+pub struct QuestionDetail<'a, D> {
     /// Prompt of the question shown to the user
     pub hint: Cow<'a, str>,
     curr_input: String,
+    enter_require: D,
 }
-impl fmt::Display for QuestionDetail<'_> {
+impl<D> fmt::Display for QuestionDetail<'_, D> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.curr_input)
     }
 }
 
-impl<'a> QuestionDetail<'a> {
+impl<'a> QuestionDetail<'a, EnterRequire<'a>> {
     /// Changes the hint of the question
     ///
     /// # Examples
@@ -194,7 +205,7 @@ impl<'a> QuestionDetail<'a> {
     pub fn with_empty_input(mut self) -> Self {
         self.curr_input.clear();
         if let MultiSelect(ms) = &mut self.enter_require {
-            ms.curr_input = Vec::new();
+            ms.curr_selected = Vec::new();
         }
         self
     }
@@ -221,7 +232,7 @@ impl<'a> QuestionDetail<'a> {
     pub fn clear(&mut self) {
         self.curr_input.clear();
         if let MultiSelect(ms) = &mut self.enter_require {
-            ms.curr_input = Vec::new();
+            ms.curr_selected = Vec::new();
         }
     }
     /// get user answer

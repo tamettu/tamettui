@@ -1,10 +1,10 @@
 mod test_menu;
-use crossterm::cursor::position;
 use crossterm::event::KeyCode;
+use crossterm::{cursor::position, terminal};
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, KeyCode::Esc, MenuOutfit, Picture, QuestionDetail,
     TextBarOutfit, get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed,
-    menu, multi_select_with_search, req,
+    menu, menu_with_search, multi_select_with_search, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -17,14 +17,17 @@ fn main() {
     );
     // Test Place Start
     let idk = ["1", "2", "3", "Empty", "Empty"];
-    let result = multi_select_with_search(
+    let (c, h) = terminal::size().unwrap();
+    let result = menu_with_search(
         MenuOutfit::cyberpunk_2077(),
         &idk,
-        1,
-        1,
+        (h / 2).saturating_sub(MenuOutfit::cyberpunk_2077().max_choices_per_page * 2 - 5),
+        (c / 2).saturating_sub(
+            MenuOutfit::cyberpunk_2077()
+                .min_width
+                .max(idk.iter().map(|s| s.width()).max().unwrap_or(0) as u16),
+        ),
         "IDK",
-        &(2..),
-        None,
     );
     println!("{:?}", result);
     panic!();

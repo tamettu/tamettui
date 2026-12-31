@@ -4,14 +4,15 @@ use crate::{
     EnterResult::{self, OkEnter},
     MenuOutfit, QuestionDetail,
     get_multiple_input::{
-        EnterRequire::{self, MultipleChoice},
-        MultipleChoiceDetail, SpecialOptionCallFn,
+        EnterRequire, MultipleChoiceDetail,
+        SearchMode::{NoSearch, WithCustomSearch, WithSearch},
+        SpecialOptionCallFn,
     },
-    menu,
+    menu, menu_with_custom_search, menu_with_search,
 };
 
 // [Mutiple Choice]
-impl<'a> QuestionDetail<'a> {
+impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
     /// Creates Multiple-choice Quesetion
     ///
     /// # Examples
@@ -34,7 +35,12 @@ impl<'a> QuestionDetail<'a> {
     /// });
     /// ```
     pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
-        let enter_require = EnterRequire::new_menu(menu_outfit, choices);
+        let enter_require = MultipleChoiceDetail {
+            menu_outfit,
+            choices,
+            special_options: Vec::new(),
+            search_mode: NoSearch,
+        };
         QuestionDetail {
             enter_require,
             hint: Cow::Borrowed(hint),
@@ -45,18 +51,14 @@ impl<'a> QuestionDetail<'a> {
     ///
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn menu_outfit(mut self, menu_outfit: MenuOutfit<'a>) -> Self {
-        if let MultipleChoice(mc) = &mut self.enter_require {
-            mc.menu_outfit = menu_outfit
-        }
+        self.enter_require.menu_outfit = menu_outfit;
         self
     }
     /// Changes the choices of the multiple-choice question
     ///
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn choices(mut self, choices: &'a [&'a str]) -> Self {
-        if let MultipleChoice(mc) = &mut self.enter_require {
-            mc.choices = choices
-        }
+        self.enter_require.choices = choices;
         self
     }
     /// Marks the special option by the `option's text` and run custom fn
@@ -70,9 +72,11 @@ impl<'a> QuestionDetail<'a> {
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'a,
     {
-        if let MultipleChoice(mc) = &mut self.enter_require {
-            mc.special_options.push(SpecialOptionCallFn {
-                option_idx: mc
+        self.enter_require
+            .special_options
+            .push(SpecialOptionCallFn {
+                option_idx: self
+                    .enter_require
                     .choices
                     .iter()
                     .rposition(|&t| t == option)
@@ -80,12 +84,11 @@ impl<'a> QuestionDetail<'a> {
                         panic!(
                             "\x1b[31m[Err In .on_select()]\x1b[0m \
                              Options: {:?} does not include Option: [{}]",
-                            mc.choices, option
+                            self.enter_require.choices, option
                         )
                     }),
                 call_when_match: Rc::new(action),
-            })
-        }
+            });
         self
     }
     /// Same as [`QuestionDetail::on_select`], but marks the special option by the `option's index`.
@@ -99,19 +102,25 @@ impl<'a> QuestionDetail<'a> {
     where
         F: Fn(u16, u16) -> EnterResult<String> + 'a,
     {
-        if let MultipleChoice(mc) = &mut self.enter_require {
-            if mc.choices.len() <= idx {
-                panic!(
-                    "\x1b[31m[Err In .on_select_idx()]\x1b[0m index: [{}] is out of the max menu index: [{}]",
-                    idx,
-                    mc.choices.len().saturating_sub(1)
-                );
-            }
-            mc.special_options.push(SpecialOptionCallFn {
+        if self.enter_require.choices.len() <= idx {
+            panic!(
+                "\x1b[31m[Err In .on_select_idx()]\x1b[0m index: [{}] is out of the max menu index: [{}]",
+                idx,
+                self.enter_require.choices.len().saturating_sub(1)
+            );
+        }
+        self.enter_require
+            .special_options
+            .push(SpecialOptionCallFn {
                 option_idx: idx,
                 call_when_match: Rc::new(action),
             });
-        }
+
+        self
+    }
+    /// Expands search feature for menu
+    pub fn with_search(mut self) -> Self {
+        self.enter_require.search_mode = WithSearch;
         self
     }
     pub(super) fn get_mc(
@@ -119,7 +128,21 @@ impl<'a> QuestionDetail<'a> {
         h: u16,
         c: u16,
     ) -> EnterResult<String> {
-        menu(mc_data.menu_outfit, mc_data.choices, h, c, "").and_then(|idx| {
+        let result = match mc_data.search_mode {
+            NoSearch => menu(mc_data.menu_outfit, mc_data.choices, h, c, &String::new()),
+            WithSearch => {
+                menu_with_search(mc_data.menu_outfit, mc_data.choices, h, c, &String::new())
+            }
+            WithCustomSearch(search_bar) => menu_with_custom_search(
+                mc_data.menu_outfit,
+                mc_data.choices,
+                h,
+                c,
+                &String::new(),
+                search_bar,
+            ),
+        };
+        result.and_then(|idx| {
             for special_option in &mc_data.special_options {
                 if special_option.option_idx == idx {
                     return (special_option.call_when_match)(h, c);
@@ -127,5 +150,16 @@ impl<'a> QuestionDetail<'a> {
             }
             OkEnter(mc_data.choices[idx].into())
         })
+    }
+}
+impl<'a> From<QuestionDetail<'a, MultipleChoiceDetail<'a>>>
+    for QuestionDetail<'a, EnterRequire<'a>>
+{
+    fn from(q: QuestionDetail<'a, MultipleChoiceDetail<'a>>) -> Self {
+        QuestionDetail {
+            hint: q.hint,
+            curr_input: q.curr_input,
+            enter_require: EnterRequire::MultipleChoice(q.enter_require),
+        }
     }
 }
