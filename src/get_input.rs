@@ -320,7 +320,7 @@ pub fn get_input_text_bar(
 ) -> EnterResult<String> {
     get_input_text_bar_base(ContinuousInput, text_outfit, h, c, curr_message)
 }
-/// Same as [`get_multiple_text_bar`], but return the message once the user typing a character.
+/// Same as [`get_input_text_bar`], but return the message once the user typing a character.
 pub fn get_one_input_text_bar(
     text_outfit: TextBarOutfit,
     h: u16,

@@ -1,8 +1,11 @@
 use crate::{
     Color,
     EnterResult::{self, InvalidEnter, OkEnter, Quit},
-    Guard, MenuOutfit, Picture, QuestionDetail, RawGuard, get_key,
-    get_multiple_input::EnterRequire::{self, MultipleChoice, Typing},
+    Guard, MenuOutfit, Picture, RawGuard, get_key,
+    get_multiple_input::{
+        EnterRequire::{self, MultipleChoice, Typing},
+        QuestionDetailShortLive,
+    },
     menu,
     utils::{check_environment, print_flush},
 };
@@ -10,7 +13,7 @@ use crossterm::{event::KeyCode, terminal};
 use std::borrow::Cow;
 use unicode_width::UnicodeWidthStr;
 
-fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
+fn get_all_is_pass<'a, 'b>(all_questions: &[QuestionDetailShortLive<'a, 'b>]) -> Vec<bool> {
     all_questions
         .iter()
         .map(|question| match &question.enter_require {
@@ -20,9 +23,9 @@ fn get_all_is_pass(all_questions: &[&mut QuestionDetail]) -> Vec<bool> {
         })
         .collect()
 }
-fn get_multiple_input_base<F: Fn()>(
+fn get_multiple_input_base<'a, 'b, F: Fn()>(
     show_img: F,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
     quit_key: KeyCode,
 ) -> EnterResult<()> {
     check_environment();
@@ -75,7 +78,7 @@ fn get_multiple_input_base<F: Fn()>(
                 let hint = &question.hint;
                 let user_input = &question.curr_input;
                 text_buff.push_str(&format!(
-                    "\x1b[{};1H\x1b[{}m{}. {hint}{}\x1b[0m\x1b[7h",
+                    "\x1b[{};1H\x1b[{}m{}. {hint}{}\x1b[0m",
                     hints_real_h[idx],
                     if curr_idx == idx { 1 } else { 90 },
                     idx + 1,
@@ -83,7 +86,7 @@ fn get_multiple_input_base<F: Fn()>(
                 ))
             });
         text_buff.push_str(&format!(
-            "\x1b[{};1H\x1b[{}mFinish\x1b[0m
+            "\x1b[?25l\x1b[{};1H\x1b[{}mFinish\x1b[0m
             \x1b[90m\x1b[2m
             \r[a / d]:left/right [w/s]:up/down
             \r[Enter]:select     [{}]:quit\x1b[0m
@@ -92,8 +95,8 @@ fn get_multiple_input_base<F: Fn()>(
             if curr_idx == max_idx { 1 } else { 90 },
             quit_key,
         ));
-        show_img();
         print_flush(&text_buff);
+        show_img();
         match get_key() {
             Some(a) if !a.is_release() => match a.code {
                 key if key == quit_key => {
@@ -147,7 +150,7 @@ fn get_multiple_input_base<F: Fn()>(
         }
     }
 }
-fn auto_split_hint(all_questions: &mut [&mut QuestionDetail], max_width: u16) {
+fn auto_split_hint<'a, 'b>(all_questions: &mut [QuestionDetailShortLive<'a, 'b>], max_width: u16) {
     let text_buff_capacity = max_width as usize * 2;
     for question in all_questions.iter_mut() {
         if question.hint.width() > max_width as usize {
@@ -181,8 +184,8 @@ fn auto_split_hint(all_questions: &mut [&mut QuestionDetail], max_width: u16) {
         }
     }
 }
-fn get_page_option_range_if_too_long<'a>(
-    all_questions: &mut [&mut QuestionDetail],
+fn get_page_option_range_if_too_long<'a, 'b>(
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
     max_height: u16,
     max_width: u16,
 ) -> Vec<(u16, u16)> {
@@ -208,9 +211,9 @@ fn get_page_option_range_if_too_long<'a>(
     }
     new_page_idxs
 }
-fn get_multiple_input_fixed_size_base<F: Fn()>(
+fn get_multiple_input_fixed_size_base<'a, 'b, F: Fn()>(
     show_img: F,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
     quit_key: KeyCode,
     max_height: u16,
     max_width: u16,
@@ -320,19 +323,19 @@ fn get_multiple_input_fixed_size_base<F: Fn()>(
 /// ```
 ///
 /// Use [`inputs!`] to save your time!
-pub fn get_multiple_input(
+pub fn get_multiple_input<'a, 'b>(
     quit_key: KeyCode,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
 ) -> EnterResult<()> {
     get_multiple_input_base(|| (), all_questions, quit_key)
 }
 /// Same as [`get_multiple_input`], but also renders a [`Picture`].
 ///
 /// Use [`inputspic!`] to save your time!
-pub fn get_multiple_input_picture(
+pub fn get_multiple_input_picture<'a, 'b>(
     quit_key: KeyCode,
     picture: &Picture,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
 ) -> EnterResult<()> {
     get_multiple_input_base(|| picture.show_img(), all_questions, quit_key)
 }
@@ -345,9 +348,9 @@ pub fn get_multiple_input_picture(
 /// * c = max width
 ///
 /// use [`inputs_fixed!`] to save your time!
-pub fn get_multiple_input_fixed_size(
+pub fn get_multiple_input_fixed_size<'a, 'b>(
     quit_key: KeyCode,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
     h: u16,
     c: u16,
     menu_outfit: MenuOutfit,
@@ -357,10 +360,10 @@ pub fn get_multiple_input_fixed_size(
 /// Same as [`get_multiple_input_fixed_size`], but also renders a [`Picture`].
 ///
 /// Use [`inputspic_fixed!`] to save your time!
-pub fn get_multiple_input_picture_fixed_size(
+pub fn get_multiple_input_picture_fixed_size<'a, 'b>(
     quit_key: KeyCode,
     picture: &Picture,
-    all_questions: &mut [&mut QuestionDetail],
+    all_questions: &mut [QuestionDetailShortLive<'a, 'b>],
     h: u16,
     c: u16,
     menu_outfit: MenuOutfit,

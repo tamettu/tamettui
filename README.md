@@ -56,7 +56,35 @@ if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme col
     println!("Selected: {}", colors[idx]);
 }
 ```
+## 4. Everyone's favorite tool for multiple elements:
+```rust
+use std::fmt::Write as _;
+use tamettui::{EnterResult::OkEnter, MenuOutfit, multi_select_with_search};
 
+let outfit = MenuOutfit::cyberpunk_2077().max_choice_per_page(3);
+let electives = [
+    "Physics",
+    "Chemistry",
+    "Biology",
+    "Geography",
+    "History",
+    "Economics",
+    "Philosophy"];
+let student_selected_electives = multi_select_with_search(outfit,
+    &electives,
+    1,
+    1,
+    "Please select the elective(s) you took.",
+    &(1..=4),
+    None);
+if let OkEnter(sse) = student_selected_electives {
+    let mut buf_text = "\x1b[1;1HYou selected:".to_string();
+    for &elective in sse.iter(){
+        let _ = write!(buf_text, "\r\n\t• {}",electives[elective]);
+    }
+    println!("{buf_text}");
+}
+```
 ## 4. Multiple inputs with follow-up:
 ```rust
 use crossterm::event::KeyCode;

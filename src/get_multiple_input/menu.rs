@@ -4,7 +4,7 @@ use crate::{
     EnterResult::{self, OkEnter},
     MenuOutfit, QuestionDetail,
     get_multiple_input::{
-        EnterRequire, MultipleChoiceDetail,
+        EnterRequire, MultipleChoiceDetail, QuestionDetailShortLive,
         SearchMode::{NoSearch, WithCustomSearch, WithSearch},
         SpecialOptionCallFn,
     },
@@ -13,28 +13,39 @@ use crate::{
 
 // [Mutiple Choice]
 impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
-    /// Creates Multiple-choice Quesetion
+    /// Creates Multiple-choice Question
+    ///
+    /// # Panics
+    ///
+    /// Panics when choies is empty
     ///
     /// # Examples
     ///
     /// ```no_run
-    /// use tamettui::{QuestionDetail, MenuOutfit, TextBarOutfit};
+    /// use tamettui::{QuestionDetail, MenuOutfit, TextBarOutfit, get_input_text_bar};
     ///
     /// let mo = MenuOutfit::default();
     /// let tbo = TextBarOutfit::default();
     /// let genders = ["Male", "Female", "Other", "N/A"];
     /// let mut gender = QuestionDetail::new_menu(
-    /// "Please choose your gender (try 'Other'!) ",
-    ///  MenuOutfit::witchspring_r(),
-    /// &["Male", "Female", "Other", "N/A"],
+    ///     "Please choose your gender (try 'Other'!) ",
+    ///      MenuOutfit::witchspring_r(),
+    ///     &["Male", "Female", "Other", "N/A"],
     /// )
-    /// .menu_outfit(mo)
-    /// .choices(&genders)
+    /// .menu_outfit(mo) // here is just show it can do this. doesnt mean you must do this
+    /// .choices(&genders) // same as above
     /// .on_select("Other", |h, c| {
-    /// get_input_text_bar(tbo, h, c, None)
-    /// });
+    ///     get_input_text_bar(tbo, h, c, None)
+    /// })
+    /// .with_custom_search(tbo);
     /// ```
     pub fn new_menu(hint: &'a str, menu_outfit: MenuOutfit<'a>, choices: &'a [&'a str]) -> Self {
+        if choices.is_empty() {
+            panic!(
+                "\x1b[31m[Err in .new_menu()]\x1b[0m: \
+                choices can not be empty"
+            );
+        }
         let enter_require = MultipleChoiceDetail {
             menu_outfit,
             choices,
@@ -47,7 +58,7 @@ impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
             curr_input: String::new(),
         }
     }
-    /// Changes the `menu_outfit` of the mc question and return Self
+    /// Changes the `menu_outfit` of the mc question and returns Self
     ///
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn menu_outfit(mut self, menu_outfit: MenuOutfit<'a>) -> Self {
@@ -65,7 +76,7 @@ impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
     ///
     /// # Panics
     ///
-    /// panics when menu options does not include option.
+    /// Panics when menu options do not include option.
     ///  
     /// For more detail, please proceed to [`QuestionDetail::new_menu`]
     pub fn on_select<F>(mut self, option: &'a str, action: F) -> Self
@@ -123,13 +134,26 @@ impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
         self.enter_require.search_mode = WithSearch;
         self
     }
+}
+impl<'a, 'b> From<&'b mut QuestionDetail<'a, MultipleChoiceDetail<'a>>>
+    for QuestionDetailShortLive<'a, 'b>
+{
+    fn from(q: &'b mut QuestionDetail<'a, MultipleChoiceDetail<'a>>) -> Self {
+        QuestionDetailShortLive {
+            hint: Cow::Borrowed(&q.hint),
+            curr_input: &mut q.curr_input,
+            enter_require: EnterRequire::MultipleChoice(&mut q.enter_require),
+        }
+    }
+}
+impl<'a, 'b> QuestionDetail<'a, EnterRequire<'a, 'b>> {
     pub(super) fn get_mc(
         mc_data: &MultipleChoiceDetail<'a>,
         h: u16,
         c: u16,
     ) -> EnterResult<String> {
         let result = match mc_data.search_mode {
-            NoSearch => menu(mc_data.menu_outfit, mc_data.choices, h, c, &String::new()),
+            NoSearch => menu(mc_data.menu_outfit, mc_data.choices, h, c, ""),
             WithSearch => {
                 menu_with_search(mc_data.menu_outfit, mc_data.choices, h, c, &String::new())
             }
@@ -150,16 +174,5 @@ impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
             }
             OkEnter(mc_data.choices[idx].into())
         })
-    }
-}
-impl<'a> From<QuestionDetail<'a, MultipleChoiceDetail<'a>>>
-    for QuestionDetail<'a, EnterRequire<'a>>
-{
-    fn from(q: QuestionDetail<'a, MultipleChoiceDetail<'a>>) -> Self {
-        QuestionDetail {
-            hint: q.hint,
-            curr_input: q.curr_input,
-            enter_require: EnterRequire::MultipleChoice(q.enter_require),
-        }
     }
 }

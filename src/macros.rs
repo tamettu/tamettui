@@ -31,6 +31,13 @@ macro_rules! req {
         }
     }};
 }
+#[doc(hidden)]
+#[macro_export]
+macro_rules! to_form {
+    ($($item:ident),+$(,)?) => {
+        [$((&mut $item).into()),+]
+    };
+}
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input`]
 /// # Examples
 /// ```no_run
@@ -45,8 +52,10 @@ macro_rules! req {
 #[macro_export]
 macro_rules! inputs {
     ($quit_key:expr, $($item:ident),+$(,)?) => {{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input($quit_key, &mut items)
+        $crate::get_multiple_input(
+            $quit_key,
+            &mut $crate::to_form!($($item),+)
+        )
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_picture`]
@@ -70,9 +79,11 @@ macro_rules! inputs {
 #[macro_export]
 macro_rules! inputspic {
     ($quit_key:expr, $picture:expr, $($item:ident),+$(,)?) =>{{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input_picture($quit_key, $picture, &mut items)
-
+        $crate::get_multiple_input_picture(
+            $quit_key,
+            $picture,
+            &mut $crate::to_form!($($item),+)
+        )
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_fixed_size`]
@@ -93,8 +104,13 @@ macro_rules! inputspic {
 #[macro_export]
 macro_rules! inputs_fixed {
     ($quit_key:expr, $h:expr, $c:expr, $menu_outfit:expr, $($item:ident),+$(,)?) => {{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input_fixed_size($quit_key, &mut items, $h, $c, $menu_outfit)
+        $crate::get_multiple_input_fixed_size(
+            $quit_key,
+            &mut $crate::to_form!($($item),+),
+            $h,
+            $c,
+            $menu_outfit
+        )
     }};
 }
 /// Wraps all mutable `QuestionDetail` variables into a `&mut [&mut QuestionDetail]` and calls [`get_multiple_input_picture_fixed_size`]
@@ -121,8 +137,12 @@ macro_rules! inputs_fixed {
 #[macro_export]
 macro_rules! inputspic_fixed {
     ($quit_key:expr, $picture:expr, $h:expr, $c:expr, $menu_outfit:expr, $($item:ident),+$(,)?) =>{{
-        let mut items = [$(&mut $item),+];
-        $crate::get_multiple_input_picture_fixed_size($quit_key, $picture, &mut items, $h, $c, $menu_outfit)
-
+        $crate::get_multiple_input_picture_fixed_size(
+            $quit_key,
+            $picture,
+            &mut $crate::to_form!($($item),+),
+            $h,
+            $c,
+            $menu_outfit)
     }};
 }
