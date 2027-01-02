@@ -2,7 +2,7 @@ use std::{borrow::Cow, rc::Rc};
 
 use crate::{
     EnterResult::{self, OkEnter},
-    MenuOutfit, QuestionDetail,
+    MenuOutfit, QuestionDetail, TextBarOutfit,
     get_multiple_input::{
         EnterRequire, MultipleChoiceDetail, QuestionDetailShortLive,
         SearchMode::{NoSearch, WithCustomSearch, WithSearch},
@@ -132,6 +132,11 @@ impl<'a> QuestionDetail<'a, MultipleChoiceDetail<'a>> {
     /// Expands search feature for menu
     pub fn with_search(mut self) -> Self {
         self.enter_require.search_mode = WithSearch;
+        self
+    }
+    /// Same as [`with_search`], but allow to customizing the search bar outfit
+    pub fn with_custom_search(mut self, search_bar_outfit: TextBarOutfit<'a>) -> Self {
+        self.enter_require.search_mode = WithCustomSearch(search_bar_outfit);
         self
     }
 }

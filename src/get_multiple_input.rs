@@ -270,6 +270,7 @@ impl<'a, D: AnswerState> QuestionDetail<'a, D> {
     }
 }
 
+/// Avoids your [`QuestionDetail`] being consumed after `get_multiple_input_*`
 pub struct QuestionDetailShortLive<'a, 'b> {
     hint: Cow<'b, str>,
     curr_input: &'b mut String,

@@ -32,27 +32,36 @@ fn menu_base<const WITH_SEARCH: bool>(
     let max_option_qty_per_page = (menu_outfit.max_choices_per_page as usize)
         .min(options.len())
         .max(1);
-    let (_, terminal_height) = terminal::size().unwrap_or((10, 10));
-    let h = h
-        .min(terminal_height.saturating_sub((max_option_qty_per_page as u16 * 2) + 5))
-        .max(1);
     let mut width = options.iter().map(|o| o.width()).max().expect(
             "\r\x1b[31mErr: cant read the options.\nPlease check is there anything options in the array that u just provide!\x1b[0m"
         );
     if width < menu_outfit.min_width as usize {
         width = menu_outfit.min_width as usize;
     }
+    let (terminal_c, terminal_h) = terminal::size().unwrap_or((u16::MAX, u16::MAX));
+    let menu_right_pos = c + width as u16 + 5 + menu_outfit.cursor.width() as u16;
+    let menu_bottom_pos = h + menu_outfit.max_choices_per_page * 2 + 5;
+    let h = h
+        .saturating_sub(menu_bottom_pos.checked_sub(terminal_h).unwrap_or(0))
+        .max(1);
+    let c = c
+        .saturating_sub(menu_right_pos.checked_sub(terminal_c).unwrap_or(0))
+        .max(1);
+
     let mut curr_index = 0;
     let mut curr_page = 0;
     let pages: Vec<&[&str]> = options.chunks(max_option_qty_per_page).collect();
     let total_page = pages.len() - 1;
-    let title = &format!(
-        "{}\x1b[{};{}H\x1b[{}m[F]: search\x1b[0m\x1b[{h}H",
-        title,
-        h + 2,
-        c as usize + width + 5,
-        menu_outfit.text_color
-    );
+    let title = if WITH_SEARCH {
+        &format!(
+            "{title}\x1b[{};{}H\x1b[{}m[F]: search\x1b[0m\x1b[{h}H",
+            h + 2,
+            c as usize + width + 4 + menu_outfit.cursor.width() + 1,
+            menu_outfit.text_color
+        )
+    } else {
+        title
+    };
     //------ ------------ ------- ------------ ------------ ------------ ----------
     loop {
         menu_outfit.show_menu_map(

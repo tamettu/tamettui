@@ -1,4 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Defines the boundaries for [`TextBarOutfit`] and [`MenuOutfit`]
 pub struct BoxCaseOutfit<'a> {
     pub box_vec: &'a str,
     pub box_hor: &'a str,

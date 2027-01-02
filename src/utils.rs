@@ -31,6 +31,39 @@ impl<T> EnterResult<T> {
             EnterResult::InvalidEnter(msg) => EnterResult::InvalidEnter(msg),
         }
     }
+    /// # Panics
+    /// * Panics when value is [`EnterResult::Quit`]
+    /// * Panics [`EnterResult::InvalidEnter`]
+    pub fn unwrap(self) -> T {
+        match self {
+            EnterResult::OkEnter(val) => val,
+            EnterResult::Quit => panic!("called `EnterResult::unwrap()` on a `Quit` value"),
+            EnterResult::InvalidEnter(msg) => {
+                panic!("called `EnterResult::unwrap()` on a `InvalidEnter` value: {msg}")
+            }
+        }
+    }
+    pub fn unwrap_or(self, default: T) -> T {
+        match self {
+            EnterResult::OkEnter(val) => val,
+            _ => default,
+        }
+    }
+    pub fn is_ok(&self) -> bool {
+        matches!(self, EnterResult::OkEnter(_))
+    }
+    pub fn is_quit(&self) -> bool {
+        matches!(self, EnterResult::Quit)
+    }
+    pub fn is_invalid(&self) -> bool {
+        matches!(self, EnterResult::InvalidEnter(_))
+    }
+    pub fn ok(self) -> Option<T> {
+        match self {
+            EnterResult::OkEnter(a) => Some(a),
+            _ => None,
+        }
+    }
 }
 /// Disables raw mode when drop
 #[must_use]

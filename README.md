@@ -13,7 +13,7 @@ provides some simple tools for TUI apps.
 # Try it yourselves!
   - Run `git clone https://github.com/tamettu/tamettui.git && cd tamettui && cargo run --example demo` to try all features interactively!
     
-  - After tried above one, run `cargo run --example test_menu` to custom youe own menu outfit! (test_menu is wrote by AI if have bug find AI dont find me)
+  - After tried above one, run `cargo run --example test_menu` to custom your own menu outfit! (test_menu was written by AI if have bug find AI dont find me)
 
 
 # Showcase (get_multiple_input)(picture version)
@@ -29,7 +29,7 @@ provides some simple tools for TUI apps.
 
 # Code example
 ## 1. Input like using python:
-```rust
+```rust,no_run
 use tamettui::get_input;
 
 let name = get_input("What is your name? ").unwrap_or("Guest".to_string());
@@ -37,31 +37,31 @@ println!("Hello, {name}!");
 ```
 
 ## 2. Easy to edit text bar:
-```rust
+```rust,no_run
 use tamettui::{BoxCaseOutfit, EnterResult, TextBarOutfit, get_input_text_bar};
 
-let outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
+let outfit = TextBarOutfit::default().bar_case(BoxCaseOutfit::default());
 if let EnterResult::OkEnter(age) = get_input_text_bar(outfit, 2, 2, None) {
     println!("Age: {age}");
 }
 ```
 
 ## 3. Fixed menu (built-in theme):
-```rust
+```rust,no_run
 use tamettui::{EnterResult, MenuOutfit, menu};
 
-let outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+let outfit = MenuOutfit::sophia_butterfly();
 let colors = ["pink", "white", "black", "blue"];
 if let EnterResult::OkEnter(idx) = menu(outfit, &colors, 5, 5, "Pick a theme color:") {
     println!("Selected: {}", colors[idx]);
 }
 ```
 ## 4. Everyone's favorite tool for multiple elements:
-```rust
+```rust,no_run
 use std::fmt::Write as _;
 use tamettui::{EnterResult::OkEnter, MenuOutfit, multi_select_with_search};
 
-let outfit = MenuOutfit::cyberpunk_2077().max_choice_per_page(3);
+let outfit = MenuOutfit::cyberpunk_2077().max_choices_per_page(3);
 let electives = [
     "Physics",
     "Chemistry",
@@ -75,7 +75,7 @@ let student_selected_electives = multi_select_with_search(outfit,
     1,
     1,
     "Please select the elective(s) you took.",
-    &(1..=4),
+    1..=4,
     None);
 if let OkEnter(sse) = student_selected_electives {
     let mut buf_text = "\x1b[1;1HYou selected:".to_string();
@@ -85,16 +85,16 @@ if let OkEnter(sse) = student_selected_electives {
     println!("{buf_text}");
 }
 ```
-## 4. Multiple inputs with follow-up:
-```rust
+## 5. Multiple inputs with follow-up:
+```rust,no_run
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, EnterResult, MenuOutfit, QuestionDetail, TextBarOutfit, get_input_text_bar,
     inputs,
 };
 
-let text_outfit = TextBarOutfit::default().bar_case(Some(BoxCaseOutfit::default()));
-let menu_outfit = MenuOutfit::sophia_butterfly_theme_holy_beautiful_character_ah();
+let text_outfit = TextBarOutfit::default().bar_case(BoxCaseOutfit::default());
+let menu_outfit = MenuOutfit::sophia_butterfly();
 
 let mut id = QuestionDetail::new_typing("Staff ID > ", text_outfit)
     .with_require_no_empty_msg("ID can't be empty!")
@@ -108,7 +108,7 @@ let mut gender = QuestionDetail::new_menu(
 .on_select("Other", |h, c| {
     let bar = TextBarOutfit::default()
         .bar_length(14)
-        .bar_case(Some(BoxCaseOutfit::double_lines()));
+        .bar_case(BoxCaseOutfit::double_lines());
     get_input_text_bar(bar, h, c, None)
 });
 

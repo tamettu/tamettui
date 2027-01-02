@@ -20,7 +20,7 @@ fn multi_select_base<'a, R: RangeBounds<usize>, const WITH_SEARCH: bool>(
     h: u16,
     c: u16,
     title: &str,
-    select_limit: &R,
+    select_limit: R,
     curr_selected: Option<&[usize]>,
     search_bar_outfit: Option<TextBarOutfit>,
 ) -> EnterResult<Vec<usize>> {
@@ -78,11 +78,23 @@ fn multi_select_base<'a, R: RangeBounds<usize>, const WITH_SEARCH: bool>(
     if width < menu_outfit.min_width as usize {
         width = menu_outfit.min_width as usize;
     }
+    let (terminal_c, terminal_h) = terminal::size().unwrap_or((u16::MAX, u16::MAX));
+    let menu_right_pos = c + width as u16 + 5 + menu_outfit.cursor.width() as u16;
+    let menu_bottom_pos = h + menu_outfit.max_choices_per_page * 2 + 4;
+    let h = h
+        .saturating_sub(menu_bottom_pos.checked_sub(terminal_h).unwrap_or(0))
+        .max(1);
+    let c = c
+        .saturating_sub(menu_right_pos.checked_sub(terminal_c).unwrap_or(0))
+        .max(1);
     // both Enter and Space is 5 so here compare 5
     let quit_key_len = menu_outfit.quit_key.to_string().len();
     let min_hint_width = quit_key_len.max(5) + 2;
     let next_line = format!("\n\x1b[{c}G");
-    let next_line_near_menu = format!("\r\n\x1b[{}G", c + width as u16 + 6);
+    let next_line_near_menu = format!(
+        "\r\n\x1b[{}G",
+        c + width as u16 + 4 + menu_outfit.cursor.width() as u16 + 1
+    );
     let mut buf_text = String::new();
     let mut total_selcte = 0;
     let tab_hint_text = format!(
@@ -104,7 +116,7 @@ fn multi_select_base<'a, R: RangeBounds<usize>, const WITH_SEARCH: bool>(
     let stand_hint = format!(
         "\x1b[{};{}H\x1b[K\x1b[{}m[Tab]: hint{}",
         h + 2,
-        c + width as u16 + 6,
+        c + width as u16 + 4 + menu_outfit.cursor.width() as u16 + 1,
         menu_outfit.text_color,
         if WITH_SEARCH {
             format!("{next_line_near_menu}[F]: search")
@@ -193,8 +205,10 @@ fn multi_select_base<'a, R: RangeBounds<usize>, const WITH_SEARCH: bool>(
                             let old_page_len = buf_text.len();
                             let _ =
                                 write!(buf_text, "{next_line}  • Page \x1b[4m{page_idx}\x1b[24m: ");
+                            let mut is_any_select = false;
                             page.iter().enumerate().for_each(|(idx, &is_selected)| {
                                 if is_selected {
+                                    is_any_select = true;
                                     let _ = write!(
                                         buf_text,
                                         "{next_line}  ├──• {}",
@@ -202,11 +216,16 @@ fn multi_select_base<'a, R: RangeBounds<usize>, const WITH_SEARCH: bool>(
                                     );
                                 }
                             });
-                            start_idx += pages[page_idx].len();
-                            if let Some(idx) = buf_text[old_page_len..].rfind('├') {
+                            if !is_any_select {
+                                let _ = write!(
+                                    buf_text,
+                                    "\x1b[2m{next_line}  └──• Selected Nothing\x1b[22m"
+                                );
+                            } else if let Some(idx) = buf_text[old_page_len..].rfind('├') {
                                 let abs_idx = old_page_len + idx;
                                 buf_text.replace_range(abs_idx..abs_idx + '├'.len_utf8(), "└");
                             }
+                            start_idx += pages[page_idx].len();
                         });
                     println!(
                         "{}{next_line}Press \x1b[1m[Enter]\x1b[22m to continue\
@@ -332,7 +351,7 @@ pub fn multi_select<R: RangeBounds<usize>>(
     h: u16,
     c: u16,
     title: &str,
-    select_limit: &R,
+    select_limit: R,
     curr_selected: Option<&[usize]>,
 ) -> EnterResult<Vec<usize>> {
     multi_select_base::<_, false>(
@@ -353,7 +372,7 @@ pub fn multi_select_with_custom_search<R: RangeBounds<usize>>(
     h: u16,
     c: u16,
     title: &str,
-    select_limit: &R,
+    select_limit: R,
     curr_selected: Option<&[usize]>,
     search_bar_outfit: TextBarOutfit,
 ) -> EnterResult<Vec<usize>> {
@@ -375,7 +394,7 @@ pub fn multi_select_with_search<R: RangeBounds<usize>>(
     h: u16,
     c: u16,
     title: &str,
-    select_limit: &R,
+    select_limit: R,
     curr_selected: Option<&[usize]>,
 ) -> EnterResult<Vec<usize>> {
     let search_bar_outfit = TextBarOutfit::new(

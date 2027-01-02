@@ -319,7 +319,7 @@ fn get_multiple_input_fixed_size_base<'a, 'b, F: Fn()>(
 /// let mut q1 = QuestionDetail::new_typing("Q1 > ", tbo);
 /// let mut q2 = QuestionDetail::new_menu("Q2 > ", mo, &dummy);
 ///
-/// let result = get_multiple_input(KeyCode::Esc, &mut [&mut q1, &mut q2]);
+/// let result = get_multiple_input(KeyCode::Esc, &mut [(&mut q1).into(), (&mut q2).into()]);
 /// ```
 ///
 /// Use [`inputs!`] to save your time!

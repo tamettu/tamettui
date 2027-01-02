@@ -192,7 +192,7 @@ impl<'a, 'b> QuestionDetail<'a, EnterRequire<'a, 'b>> {
             h,
             c,
             "",
-            &ms_data.select_limit,
+            ms_data.select_limit,
             Some(&ms_data.curr_selected),
         )
         .and_then(|answers| {

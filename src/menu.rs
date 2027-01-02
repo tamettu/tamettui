@@ -4,7 +4,7 @@ mod options_filter;
 
 use crate::box_case::BoxCaseOutfit;
 use crate::color::Color::{self, Ansi};
-use crate::{TextBarOutfit, print_flush};
+use crate::print_flush;
 use crossterm::event::KeyCode;
 pub use mc::*;
 pub use multi_select::*;
@@ -16,7 +16,7 @@ use unicode_width::UnicodeWidthStr;
 /// # Examples
 ///
 /// ```no_run
-/// use tamettu::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
+/// use tamettui::{menu, MenuOutfit, OkEnter, Quit, InvalidEnter};
 ///
 /// let menu_outfit = MenuOutfit::default();
 /// let options = ["apple","orange","raspberry"];

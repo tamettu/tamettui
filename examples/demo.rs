@@ -3,7 +3,7 @@ use crossterm::cursor::position;
 use crossterm::event::KeyCode;
 use tamettui::{
     BoxCaseOutfit, Color, EnterResult::OkEnter, MenuOutfit, Picture, QuestionDetail, TextBarOutfit,
-    get_input, get_input_text_bar, get_key, inputs, inputspic, inputspic_fixed, menu, req,
+    get_input, get_input_text_bar, get_key, inputspic, inputspic_fixed, menu, multi_select, req,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -15,7 +15,7 @@ fn main() {
         7,
     );
     // get input like coding with python
-    let name = get_input("What is your name? ") //omg lsp, my mon is just 14'
+    let name = get_input("\x1b[2J\x1b[1;1HWhat is your name? ") //omg lsp, my mon is just 14'
         .unwrap_or("Femboy".to_string());
     println!("hello {name}");
 
@@ -28,7 +28,7 @@ fn main() {
         hint.width() as u16,
         None,
     ) {
-        println!("No way.... you are so young! only {age} years old!?");
+        println!("\r\nNo way.... you are so young! only {age} years old!?");
     }
 
     // get key event easily
@@ -66,6 +66,46 @@ fn main() {
         OkEnter(a) => Some(a),
         _ => None,
     };
+
+    // avoid user typo multi select version
+    let gender_expressions = [
+        "Masculine",
+        "Feminine",
+        "Androgynous",
+        "Femboy",
+        "Tomboy",
+        "Femme",
+        "Butch",
+        "Soft Butch",
+    ];
+    let user_acceptable_gender_expressions = multi_select(
+        MenuOutfit::cyberpunk_2077().max_choices_per_page(4),
+        &gender_expressions,
+        1,
+        1,
+        "Select up to 4 gender expression(s) you are open to",
+        ..5,
+        None,
+    )
+    .ok();
+    println!("\x1b[?1049l");
+    if let Some(uage) = user_acceptable_gender_expressions {
+        if uage.is_empty() {
+            println!("\x1b[1m\x1b[33mNice!\x1b[0m i like nothing too!");
+        } else {
+            println!(
+                "\x1b[1m\x1b[33mNice!\x1b[0m i love {} too!",
+                uage.iter()
+                    .map(|idx| gender_expressions[*idx])
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+    } else {
+        println!("User Quit");
+    }
+    println!("Press any key to continue");
+    let _ = get_key();
 
     // ask multiple question
     // sutible for SQL (i actually don't know is it sutible, i never work on IT stuffs)
@@ -105,7 +145,8 @@ fn main() {
             .bar_length(14)
             .bar_case(BoxCaseOutfit::double_lines());
         get_input_text_bar(custom_bar, h, c, None)
-    });
+    })
+    .with_search();
 
     let mut email = QuestionDetail::new_typing("Please enter email > ", basic_text_outfit)
         .with_require_no_empty_msg("Email can't be empty!".to_string())

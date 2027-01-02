@@ -1,3 +1,5 @@
+use unicode_width::UnicodeWidthStr;
+
 use crate::{
     EnterResult::{self, InvalidEnter, OkEnter, Quit},
     MenuOutfit, TextBarOutfit, get_one_input_text_bar,
@@ -35,7 +37,7 @@ pub(crate) fn search_option<'a>(
     let mut curr_input = String::new();
     let mut curr_options = options.iter().cloned().collect::<Vec<&str>>();
     let mut idxs = Vec::new();
-    let near_menu_pos = c + max_menu_width + 6;
+    let near_menu_pos = c + max_menu_width + 5 + menu_outfit.cursor.width() as u16;
     let menu_bottom_pos = h + menu_outfit.max_choices_per_page * 2 + 2;
     loop {
         let pages: Vec<&[&str]> = options
@@ -142,7 +144,7 @@ pub(super) fn search_option_for_multi_select(
             h,
             c,
             title,
-            &..,
+            ..,
             curr_selected.as_deref(),
         )
         .and_then(|non_real_idxs| {
